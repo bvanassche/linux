@@ -6534,7 +6534,6 @@ F:	include/linux/compiler-context-analysis.h
 F:	include/linux/err_defs.h
 F:	lib/test_context-analysis.c
 F:	scripts/Makefile.context-analysis
-F:	scripts/context-analysis-suppression.txt
 
 CLANG CONTROL FLOW INTEGRITY SUPPORT
 M:	Sami Tolvanen <samitolvanen@google.com>

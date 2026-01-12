@@ -18,16 +18,19 @@ __rust_helper void rust_helper___spin_lock_init(spinlock_t *lock,
 }
 
 __rust_helper void rust_helper_spin_lock(spinlock_t *lock)
+	__acquires(lock)
 {
 	spin_lock(lock);
 }
 
 __rust_helper void rust_helper_spin_unlock(spinlock_t *lock)
+	__releases(lock)
 {
 	spin_unlock(lock);
 }
 
 __rust_helper int rust_helper_spin_trylock(spinlock_t *lock)
+	__cond_acquires(true, lock)
 {
 	return spin_trylock(lock);
 }
@@ -38,16 +41,19 @@ __rust_helper void rust_helper_spin_assert_is_held(spinlock_t *lock)
 }
 
 __rust_helper void rust_helper_spin_lock_irq_disable(spinlock_t *lock)
+	__acquires(lock)
 {
 	spin_lock_irq_disable(lock);
 }
 
 __rust_helper void rust_helper_spin_unlock_irq_enable(spinlock_t *lock)
+	__releases(lock)
 {
 	spin_unlock_irq_enable(lock);
 }
 
 __rust_helper int rust_helper_spin_trylock_irq_disable(spinlock_t *lock)
+	__cond_acquires(true, lock)
 {
 	return spin_trylock_irq_disable(lock);
 }

@@ -13,16 +13,19 @@ __rust_helper void rust_helper_xa_init_flags(struct xarray *xa, gfp_t flags)
 }
 
 __rust_helper int rust_helper_xa_trylock(struct xarray *xa)
+	__cond_acquires(true, &xa->xa_lock)
 {
 	return xa_trylock(xa);
 }
 
 __rust_helper void rust_helper_xa_lock(struct xarray *xa)
+	__acquires(&xa->xa_lock)
 {
 	return xa_lock(xa);
 }
 
 __rust_helper void rust_helper_xa_unlock(struct xarray *xa)
+	__releases(&xa->xa_lock)
 {
 	return xa_unlock(xa);
 }

@@ -24,16 +24,19 @@ __rust_helper bool rust_helper_mmget_not_zero(struct mm_struct *mm)
 }
 
 __rust_helper void rust_helper_mmap_read_lock(struct mm_struct *mm)
+	__acquires_shared(&mm->mmap_lock)
 {
 	mmap_read_lock(mm);
 }
 
 __rust_helper bool rust_helper_mmap_read_trylock(struct mm_struct *mm)
+	__cond_acquires_shared(true, &mm->mmap_lock)
 {
 	return mmap_read_trylock(mm);
 }
 
 __rust_helper void rust_helper_mmap_read_unlock(struct mm_struct *mm)
+	__releases_shared(&mm->mmap_lock)
 {
 	mmap_read_unlock(mm);
 }

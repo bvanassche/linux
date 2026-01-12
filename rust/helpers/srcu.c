@@ -15,11 +15,13 @@ __rust_helper bool rust_helper_srcu_readers_active(struct srcu_struct *ssp)
 }
 
 __rust_helper int rust_helper_srcu_read_lock(struct srcu_struct *ssp)
+	__acquires_shared(ssp)
 {
 	return srcu_read_lock(ssp);
 }
 
 __rust_helper void rust_helper_srcu_read_unlock(struct srcu_struct *ssp, int idx)
+	__releases_shared(ssp)
 {
 	srcu_read_unlock(ssp, idx);
 }

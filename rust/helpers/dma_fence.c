@@ -33,12 +33,14 @@ __rust_helper bool rust_helper_dma_fence_test_signaled_flag(struct dma_fence *f)
 }
 
 __rust_helper void rust_helper_dma_fence_lock_irqsave(struct dma_fence *f, unsigned long *flags)
+	__acquires(dma_fence_spinlock(f))
 {
 	dma_fence_lock_irqsave(f, *flags);
 }
 
 __rust_helper void rust_helper_dma_fence_unlock_irqrestore(struct dma_fence *f,
 							   unsigned long *flags)
+	__releases(dma_fence_spinlock(f))
 {
 	dma_fence_unlock_irqrestore(f, *flags);
 }

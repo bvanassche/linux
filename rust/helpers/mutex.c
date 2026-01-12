@@ -3,11 +3,13 @@
 #include <linux/mutex.h>
 
 __rust_helper void rust_helper_mutex_lock(struct mutex *lock)
+	__acquires(lock)
 {
 	mutex_lock(lock);
 }
 
 __rust_helper int rust_helper_mutex_trylock(struct mutex *lock)
+	__cond_acquires(true, lock)
 {
 	return mutex_trylock(lock);
 }

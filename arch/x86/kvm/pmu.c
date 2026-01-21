@@ -532,6 +532,7 @@ static bool is_fixed_event_allowed(struct kvm_x86_pmu_event_filter *filter,
 }
 
 static bool pmc_is_event_allowed(struct kvm_pmc *pmc)
+	__must_hold_shared(&pmc->vcpu->kvm->srcu)
 {
 	struct kvm_x86_pmu_event_filter *filter;
 	struct kvm *kvm = pmc->vcpu->kvm;
@@ -547,6 +548,7 @@ static bool pmc_is_event_allowed(struct kvm_pmc *pmc)
 }
 
 static void kvm_mediated_pmu_refresh_event_filter(struct kvm_pmc *pmc)
+	__must_hold_shared(&pmc->vcpu->kvm->srcu)
 {
 	bool allowed = pmc_is_locally_enabled(pmc) && pmc_is_event_allowed(pmc);
 	struct kvm_pmu *pmu = pmc_to_pmu(pmc);
@@ -566,6 +568,7 @@ static void kvm_mediated_pmu_refresh_event_filter(struct kvm_pmc *pmc)
 }
 
 static int reprogram_counter(struct kvm_pmc *pmc)
+	__must_hold_shared(&pmc->vcpu->kvm->srcu)
 {
 	struct kvm_pmu *pmu = pmc_to_pmu(pmc);
 	u64 eventsel = pmc->eventsel;
@@ -1142,7 +1145,9 @@ static void kvm_pmu_trigger_event(struct kvm_vcpu *vcpu,
 
 	idx = srcu_read_lock(&vcpu->kvm->srcu);
 	kvm_for_each_pmc(pmu, pmc, i, bitmap) {
-		if (!pmc_is_event_allowed(pmc) || !cpl_is_matched(pmc))
+		/* pmc->vcpu->kvm aliases vcpu->kvm locked above. */
+		if (!context_unsafe(pmc_is_event_allowed(pmc)) ||
+		    !cpl_is_matched(pmc))
 			continue;
 
 		kvm_pmu_incr_counter(pmc);

@@ -1857,6 +1857,7 @@ static void kvm_xen_check_poller(struct kvm_vcpu *vcpu, int port)
  * only check on its return value is a comparison with -EWOULDBLOCK'.
  */
 int kvm_xen_set_evtchn_fast(struct kvm_xen_evtchn *xe, struct kvm *kvm)
+	__context_unsafe(/* too complex for static analysis */)
 {
 	struct gfn_to_pfn_cache *gpc = &kvm->arch.xen.shinfo_cache;
 	bool has_64bit_shinfo = kvm_xen_has_64bit_shinfo(kvm);

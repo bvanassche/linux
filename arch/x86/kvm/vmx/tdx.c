@@ -2784,6 +2784,7 @@ err_out:
 typedef void *tdx_vm_state_guard_t;
 
 static tdx_vm_state_guard_t tdx_acquire_vm_state_locks(struct kvm *kvm)
+	__cond_acquires_err_ptr(&kvm->lock, &kvm->slots_lock)
 {
 	int r;
 
@@ -2798,14 +2799,18 @@ static tdx_vm_state_guard_t tdx_acquire_vm_state_locks(struct kvm *kvm)
 	 * kvm->slots_lock!
 	 */
 	mutex_lock(&kvm->slots_lock);
-	return kvm;
+	/* kvm is a valid pointer, not an ERR_PTR */
+	context_unsafe(return kvm);
 
 out_err:
 	mutex_unlock(&kvm->lock);
-	return ERR_PTR(r);
+	/* r is a negative errno from kvm_lock_all_vcpus() */
+	context_unsafe(return ERR_PTR(r));
 }
 
 static void tdx_release_vm_state_locks(struct kvm *kvm)
+	__releases(&kvm->slots_lock)
+	__releases(&kvm->lock)
 {
 	mutex_unlock(&kvm->slots_lock);
 	kvm_unlock_all_vcpus(kvm);

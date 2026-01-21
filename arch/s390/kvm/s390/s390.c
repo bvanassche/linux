@@ -4693,6 +4693,7 @@ static int vcpu_post_run_handle_fault(struct kvm_vcpu *vcpu)
 }
 
 static int vcpu_post_run(struct kvm_vcpu *vcpu, int sie_return)
+	__must_hold_shared(&vcpu->kvm->srcu)
 {
 	struct mcck_volatile_info *mcck_info;
 	struct sie_page *sie_page;

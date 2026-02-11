@@ -340,8 +340,8 @@ static inline void dma_resv_reset_max_fences(struct dma_resv *obj) {}
  *
  * See also dma_resv_lock_single() and dma_resv_lock_interruptible().
  */
-static inline int dma_resv_lock(struct dma_resv *obj,
-				struct ww_acquire_ctx *ctx)
+static inline __must_check int dma_resv_lock(struct dma_resv *obj,
+					     struct ww_acquire_ctx *ctx)
 	__cond_acquires(0, &obj->lock)
 	__cond_acquires(0, &obj->lock.base)
 	__must_hold(ctx)
@@ -390,8 +390,9 @@ static inline void dma_resv_lock_single(struct dma_resv *obj)
  *
  * Unlocked by calling dma_resv_unlock().
  */
-static inline int dma_resv_lock_interruptible(struct dma_resv *obj,
-					      struct ww_acquire_ctx *ctx)
+static inline __must_check int
+dma_resv_lock_interruptible(struct dma_resv *obj,
+			    struct ww_acquire_ctx *ctx)
 	__cond_acquires(0, &obj->lock)
 	__cond_acquires(0, &obj->lock.base)
 	__must_hold(ctx)
@@ -429,8 +430,9 @@ static inline void dma_resv_lock_slow(struct dma_resv *obj,
  * will sleep until the lock becomes available. See
  * dma_resv_lock_interruptible() as well.
  */
-static inline int dma_resv_lock_slow_interruptible(struct dma_resv *obj,
-						   struct ww_acquire_ctx *ctx)
+static inline __must_check int
+dma_resv_lock_slow_interruptible(struct dma_resv *obj,
+				 struct ww_acquire_ctx *ctx)
 	__cond_acquires(0, &obj->lock)
 	__cond_acquires(0, &obj->lock.base)
 	__must_hold(ctx)

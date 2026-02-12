@@ -1151,7 +1151,7 @@ static void panthor_vm_bo_free(struct drm_gpuvm_bo *vm_bo)
 	/* We couldn't call this when we unlinked, because the resv lock can't
 	 * be taken in the dma signalling path, so call it now.
 	 */
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	mutex_lock(&bo->base.gpuva.lock);
 	panthor_gem_update_reclaim_state_locked(bo, NULL);
 	mutex_unlock(&bo->base.gpuva.lock);
@@ -1389,13 +1389,13 @@ static int panthor_vm_prepare_map_op_ctx(struct panthor_vm_op_ctx *op_ctx,
 
 	/* Insert BO into the extobj list last, when we know nothing can fail. */
 	if (bo->base.resv != panthor_vm_resv(vm)) {
-		dma_resv_lock(panthor_vm_resv(vm), NULL);
+		dma_resv_lock_single(panthor_vm_resv(vm));
 		drm_gpuvm_bo_extobj_add(op_ctx->map.vm_bo);
 		dma_resv_unlock(panthor_vm_resv(vm));
 	}
 
 	/* And finally update the BO state. */
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	mutex_lock(&bo->base.gpuva.lock);
 	panthor_gem_update_reclaim_state_locked(bo, NULL);
 	mutex_unlock(&bo->base.gpuva.lock);

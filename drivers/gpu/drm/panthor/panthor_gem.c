@@ -345,7 +345,7 @@ panthor_gem_get_dev_sgt(struct panthor_gem_object *bo)
 {
 	struct sg_table *sgt;
 
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	sgt = panthor_gem_dev_map_get_sgt_locked(bo);
 	dma_resv_unlock(bo->base.resv);
 
@@ -501,7 +501,7 @@ panthor_gem_prime_begin_cpu_access(struct dma_buf *dma_buf,
 	struct panthor_gem_object *bo = to_panthor_bo(obj);
 	struct dma_buf_attachment *attach;
 
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 	if (bo->dmap.sgt)
 		dma_sync_sgtable_for_cpu(drm_dev_dma_dev(dev), bo->dmap.sgt, dir);
 
@@ -528,7 +528,7 @@ panthor_gem_prime_end_cpu_access(struct dma_buf *dma_buf,
 	struct panthor_gem_object *bo = to_panthor_bo(obj);
 	struct dma_buf_attachment *attach;
 
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 	list_for_each_entry(attach, &dma_buf->attachments, node) {
 		struct sg_table *sgt = attach->priv;
 
@@ -637,7 +637,7 @@ int panthor_gem_pin(struct panthor_gem_object *bo)
 	if (refcount_inc_not_zero(&bo->backing.pin_count))
 		return 0;
 
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	ret = panthor_gem_backing_pin_locked(bo);
 	dma_resv_unlock(bo->base.resv);
 
@@ -652,7 +652,7 @@ void panthor_gem_unpin(struct panthor_gem_object *bo)
 	if (refcount_dec_not_one(&bo->backing.pin_count))
 		return;
 
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	panthor_gem_backing_unpin_locked(bo);
 	dma_resv_unlock(bo->base.resv);
 }
@@ -768,7 +768,7 @@ static int panthor_gem_mmap(struct drm_gem_object *obj, struct vm_area_struct *v
 		return -EINVAL;
 
 	if (!refcount_inc_not_zero(&bo->cmap.mmap_count)) {
-		dma_resv_lock(obj->resv, NULL);
+		dma_resv_lock_single(obj->resv);
 		if (!refcount_inc_not_zero(&bo->cmap.mmap_count)) {
 			refcount_set(&bo->cmap.mmap_count, 1);
 			mutex_lock(&bo->base.gpuva.lock);
@@ -947,7 +947,7 @@ static void panthor_gem_vm_close(struct vm_area_struct *vma)
 	if (refcount_dec_not_one(&bo->cmap.mmap_count))
 		goto out;
 
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	if (refcount_dec_and_test(&bo->cmap.mmap_count)) {
 		mutex_lock(&bo->base.gpuva.lock);
 		panthor_gem_update_reclaim_state_locked(bo, NULL);

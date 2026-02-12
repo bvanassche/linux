@@ -134,6 +134,7 @@ create_spin_counter(struct intel_engine_cs *engine,
 	GEM_BUG_ON(cs - base > end);
 
 	i915_gem_object_flush_map(obj);
+	i915_vma_unlock(vma);
 
 	*cancel = base + loop;
 	*counter = srm ? memset32(base + end, 0, 1) : NULL;
@@ -651,6 +652,8 @@ int live_rps_frequency_cs(void *arg)
 			break;
 		}
 
+		i915_vma_lock(vma);
+
 		rq = intel_engine_create_kernel_request(engine);
 		if (IS_ERR(rq)) {
 			err = PTR_ERR(rq);
@@ -789,6 +792,8 @@ int live_rps_frequency_srm(void *arg)
 			st_engine_heartbeat_enable(engine);
 			break;
 		}
+
+		i915_vma_lock(vma);
 
 		rq = intel_engine_create_kernel_request(engine);
 		if (IS_ERR(rq)) {

@@ -1448,7 +1448,7 @@ EXPORT_SYMBOL(drm_gem_vunmap_locked);
 
 void drm_gem_lock(struct drm_gem_object *obj)
 {
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 }
 EXPORT_SYMBOL(drm_gem_lock);
 
@@ -1462,7 +1462,7 @@ int drm_gem_vmap(struct drm_gem_object *obj, struct iosys_map *map)
 {
 	int ret;
 
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 	ret = drm_gem_vmap_locked(obj, map);
 	dma_resv_unlock(obj->resv);
 
@@ -1472,7 +1472,7 @@ EXPORT_SYMBOL(drm_gem_vmap);
 
 void drm_gem_vunmap(struct drm_gem_object *obj, struct iosys_map *map)
 {
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 	drm_gem_vunmap_locked(obj, map);
 	dma_resv_unlock(obj->resv);
 }

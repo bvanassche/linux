@@ -615,9 +615,7 @@ int drm_gem_map_attach(struct dma_buf *dma_buf,
 	if (!obj->funcs->pin)
 		return 0;
 
-	ret = dma_resv_lock(obj->resv, NULL);
-	if (ret)
-		return ret;
+	dma_resv_lock_single(obj->resv);
 	ret = obj->funcs->pin(obj);
 	dma_resv_unlock(obj->resv);
 
@@ -638,14 +636,11 @@ void drm_gem_map_detach(struct dma_buf *dma_buf,
 			struct dma_buf_attachment *attach)
 {
 	struct drm_gem_object *obj = dma_buf->priv;
-	int ret;
 
 	if (!obj->funcs->unpin)
 		return;
 
-	ret = dma_resv_lock(obj->resv, NULL);
-	if (drm_WARN_ON(obj->dev, ret))
-		return;
+	dma_resv_lock_single(obj->resv);
 	obj->funcs->unpin(obj);
 	dma_resv_unlock(obj->resv);
 }

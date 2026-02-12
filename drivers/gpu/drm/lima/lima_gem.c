@@ -34,7 +34,7 @@ int lima_heap_alloc(struct lima_bo *bo, struct lima_vm *vm)
 
 	new_size = min(new_size, bo->base.base.size);
 
-	dma_resv_lock(bo->base.base.resv, NULL);
+	dma_resv_lock_single(bo->base.base.resv);
 
 	if (bo->base.pages) {
 		pages = bo->base.pages;

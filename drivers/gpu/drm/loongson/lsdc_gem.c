@@ -187,7 +187,7 @@ lsdc_prime_import_sg_table(struct drm_device *ddev,
 	struct drm_gem_object *gobj;
 	struct lsdc_bo *lbo;
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 	gobj = lsdc_gem_object_create(ddev, LSDC_GEM_DOMAIN_GTT, size, false,
 				      sg, resv);
 	dma_resv_unlock(resv);

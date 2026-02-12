@@ -208,7 +208,7 @@ static void virtgpu_dma_buf_free_obj(struct drm_gem_object *obj)
 	if (drm_gem_is_imported(obj)) {
 		struct dma_buf *dmabuf = attach->dmabuf;
 
-		dma_resv_lock(dmabuf->resv, NULL);
+		dma_resv_lock_single(dmabuf->resv);
 		virtgpu_dma_buf_unmap(bo);
 		dma_resv_unlock(dmabuf->resv);
 
@@ -242,7 +242,7 @@ static int virtgpu_dma_buf_init_obj(struct drm_device *dev,
 		return ret;
 	}
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 
 	ret = dma_buf_pin(attach);
 	if (ret)

@@ -328,7 +328,7 @@ static int virtio_gpu_prepare_imported_obj(struct drm_plane *plane,
 	unsigned int nents;
 	int ret;
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 
 	ret = dma_buf_pin(attach);
 	if (ret) {
@@ -408,7 +408,7 @@ static void virtio_gpu_cleanup_imported_obj(struct drm_gem_object *obj)
 	struct dma_buf_attachment *attach = obj->import_attach;
 	struct dma_resv *resv = attach->dmabuf->resv;
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 	dma_buf_unpin(attach);
 	dma_resv_unlock(resv);
 }

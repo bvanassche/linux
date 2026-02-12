@@ -71,7 +71,7 @@ static void dma_resv_kunit_active_fence_init(struct kunit *test,
 	fence = alloc_mock_fence(test);
 	dma_fence_enable_signaling(fence);
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 	dma_resv_reserve_fences(resv, 1);
 	dma_resv_add_fence(resv, fence, usage);
 	dma_resv_unlock(resv);
@@ -210,7 +210,7 @@ static void ttm_bo_init_reserved_resv(struct kunit *test)
 
 	drm_gem_private_object_init(priv->drm, &bo->base, size);
 	dma_resv_init(&resv);
-	dma_resv_lock(&resv, NULL);
+	dma_resv_lock_single(&resv);
 
 	err = ttm_bo_init_reserved(priv->ttm_dev, bo, bo_type, placement,
 				   PAGE_SIZE, &ctx, NULL, &resv,

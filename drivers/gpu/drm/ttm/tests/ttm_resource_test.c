@@ -166,7 +166,7 @@ static void ttm_resource_init_pinned(struct kunit *test)
 	KUNIT_ASSERT_NOT_NULL(test, res);
 	KUNIT_ASSERT_TRUE(test, list_empty(&bo->bdev->unevictable));
 
-	dma_resv_lock(bo->base.resv, NULL);
+	dma_resv_lock_single(bo->base.resv);
 	ttm_bo_pin(bo);
 	ttm_resource_init(bo, place, res);
 	KUNIT_ASSERT_TRUE(test, list_is_singular(&bo->bdev->unevictable));

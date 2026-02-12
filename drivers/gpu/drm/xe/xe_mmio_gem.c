@@ -156,7 +156,7 @@ void xe_mmio_gem_destroy(struct xe_mmio_gem *gem, struct drm_file *file)
 
 	drm_vma_node_revoke(&base->vma_node, file);
 
-	dma_resv_lock(base->resv, NULL);
+	dma_resv_lock_single(base->resv);
 	gem->destroyed = true;
 	dma_resv_unlock(base->resv);
 	/*
@@ -258,7 +258,7 @@ static vm_fault_t xe_mmio_gem_vm_fault(struct vm_fault *vmf)
 	struct drm_gem_object *base = vma->vm_private_data;
 	vm_fault_t ret;
 
-	dma_resv_lock(base->resv, NULL);
+	dma_resv_lock_single(base->resv);
 	ret = xe_mmio_gem_vm_fault_locked(vmf);
 	dma_resv_unlock(base->resv);
 	return ret;

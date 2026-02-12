@@ -4460,10 +4460,12 @@ int xe_vm_lock(struct xe_vm *vm, bool intr)
 {
 	int ret;
 
-	if (intr)
+	if (intr) {
 		ret = dma_resv_lock_interruptible(xe_vm_resv(vm), NULL);
-	else
-		ret = dma_resv_lock(xe_vm_resv(vm), NULL);
+	} else {
+		dma_resv_lock_single(xe_vm_resv(vm));
+		ret = 0;
+	}
 
 	return ret;
 }

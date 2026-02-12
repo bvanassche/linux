@@ -201,7 +201,7 @@ struct drm_gem_object *vmw_prime_import_sg_table(struct drm_device *dev,
 
 	};
 
-	dma_resv_lock(params.resv, NULL);
+	dma_resv_lock_single(params.resv);
 
 	ret = vmw_bo_create(dev_priv, &params, &vbo);
 	if (ret != 0) {

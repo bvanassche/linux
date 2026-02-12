@@ -56,7 +56,7 @@ static void vmw_bo_free(struct ttm_buffer_object *bo)
 			mutex_lock(&res->dev_priv->cmdbuf_mutex);
 			(void)vmw_resource_reserve(res, false, true);
 			/* TTM drops the reservation before calling the destructor. */
-			dma_resv_lock(bo->base.resv, NULL);
+			dma_resv_lock_single(bo->base.resv);
 			vmw_resource_mob_detach(res);
 			if (res->dirty)
 				res->func->dirty_free(res);

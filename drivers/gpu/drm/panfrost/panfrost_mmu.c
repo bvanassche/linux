@@ -622,7 +622,7 @@ static int panfrost_mmu_map_fault_addr(struct panfrost_device *pfdev, int as,
 
 	obj = &bo->base.base;
 
-	dma_resv_lock(obj->resv, NULL);
+	dma_resv_lock_single(obj->resv);
 
 	if (!bo->base.pages) {
 		bo->sgts = kvmalloc_objs(struct sg_table,

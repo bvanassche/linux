@@ -851,7 +851,7 @@ static int pagefault_dmabuf_mr(struct mlx5_ib_mr *mr, size_t bcnt,
 	if (flags & MLX5_PF_FLAGS_ENABLE)
 		xlt_flags |= MLX5_IB_UPD_XLT_ENABLE;
 
-	dma_resv_lock(umem_dmabuf->attach->dmabuf->resv, NULL);
+	dma_resv_lock_single(umem_dmabuf->attach->dmabuf->resv);
 	err = ib_umem_dmabuf_map_pages(umem_dmabuf);
 	if (err) {
 		dma_resv_unlock(umem_dmabuf->attach->dmabuf->resv);

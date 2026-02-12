@@ -83,7 +83,6 @@ static int amdgpu_dma_buf_attach(struct dma_buf *dmabuf,
 	struct drm_gem_object *obj = dmabuf->priv;
 	struct amdgpu_bo *bo = gem_to_amdgpu_bo(obj);
 	struct amdgpu_device *adev = amdgpu_ttm_adev(bo->tbo.bdev);
-	int r;
 
 	/*
 	 * Disable peer-to-peer access for DCC-enabled VRAM surfaces on GFX12+.
@@ -116,20 +115,13 @@ static int amdgpu_dma_buf_attach(struct dma_buf *dmabuf,
 			pm_runtime_get_noresume(dev);
 	}
 
-	r = dma_resv_lock(bo->tbo.base.resv, NULL);
-	if (r)
-		goto err_pm_put;
+	dma_resv_lock_single(bo->tbo.base.resv);
 
 	amdgpu_vm_bo_update_shared(bo);
 
 	dma_resv_unlock(bo->tbo.base.resv);
 
 	return 0;
-
-err_pm_put:
-	if (attach->peer2peer)
-		pm_runtime_put_autosuspend(adev_to_drm(adev)->dev);
-	return r;
 }
 
 /**
@@ -463,7 +455,7 @@ amdgpu_dma_buf_create_obj(struct drm_device *dev, struct dma_buf *dma_buf)
 	uint64_t flags = 0;
 	int ret;
 
-	dma_resv_lock(resv, NULL);
+	dma_resv_lock_single(resv);
 
 	if (dma_buf->ops == &amdgpu_dmabuf_ops) {
 		struct amdgpu_bo *other = gem_to_amdgpu_bo(dma_buf->priv);

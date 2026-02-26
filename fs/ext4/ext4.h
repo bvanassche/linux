@@ -1901,6 +1901,12 @@ static inline struct ext4_inode_info *EXT4_I(struct inode *inode)
 	return container_of(inode, struct ext4_inode_info, vfs_inode);
 }
 
+static inline const struct ext4_inode_info *
+EXT4_I_CONST(const struct inode *inode)
+{
+	return container_of(inode, const struct ext4_inode_info, vfs_inode);
+}
+
 static inline int ext4_writepages_down_read(struct super_block *sb)
 {
 	percpu_down_read(&EXT4_SB(sb)->s_writepages_rwsem);

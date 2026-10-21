@@ -298,7 +298,7 @@ static ssize_t afs_read_single(struct afs_vnode *dvnode, struct file *file)
  * previous contents.  We return -ESTALE if the caller needs to call us again.
  */
 ssize_t afs_read_dir(struct afs_vnode *dvnode, struct file *file)
-	__acquires(&dvnode->validate_lock)
+	__cond_acquires_shared_range(0, SSIZE_MAX, &dvnode->validate_lock)
 {
 	ssize_t ret;
 	loff_t i_size;
@@ -344,7 +344,8 @@ ssize_t afs_read_dir(struct afs_vnode *dvnode, struct file *file)
 
 	downgrade_write(&dvnode->validate_lock);
 valid:
-	return ret;
+	/* ret is non-negative (i_size or afs_read_single() >= 0) */
+	context_unsafe(return ret);
 
 error_unlock:
 	up_write(&dvnode->validate_lock);

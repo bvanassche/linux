@@ -1515,8 +1515,7 @@ done:
  */
 static void uhci_giveback_urb(struct uhci_hcd *uhci, struct uhci_qh *qh,
 		struct urb *urb, int status)
-__releases(uhci->lock)
-__acquires(uhci->lock)
+	__must_hold(&uhci->lock)
 {
 	struct urb_priv *urbp = (struct urb_priv *) urb->hcpriv;
 
@@ -1573,6 +1572,7 @@ __acquires(uhci->lock)
 		uhci->frame_number + uhci->is_stopped != qh->unlink_frame)
 
 static void uhci_scan_qh(struct uhci_hcd *uhci, struct uhci_qh *qh)
+	__must_hold(&uhci->lock)
 {
 	struct urb_priv *urbp;
 	struct urb *urb;
@@ -1739,6 +1739,7 @@ done:
  * Process events in the schedule, but only in one thread at a time
  */
 static void uhci_scan_schedule(struct uhci_hcd *uhci)
+	__must_hold(&uhci->lock)
 {
 	int i;
 	struct uhci_qh *qh;

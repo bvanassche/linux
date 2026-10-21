@@ -38,7 +38,8 @@ MODULE_ALIAS("platform:r8a66597_hcd");
 
 static const char hcd_name[] = "r8a66597_hcd";
 
-static void packet_write(struct r8a66597 *r8a66597, u16 pipenum);
+static void packet_write(struct r8a66597 *r8a66597, u16 pipenum)
+	__must_hold(&r8a66597->lock);
 static int r8a66597_get_frame(struct usb_hcd *hcd);
 
 /* this function must be called with interrupt disabled */
@@ -811,8 +812,7 @@ static void enable_r8a66597_pipe(struct r8a66597 *r8a66597, struct urb *urb,
 
 static void r8a66597_urb_done(struct r8a66597 *r8a66597, struct urb *urb,
 			      int status)
-__releases(r8a66597->lock)
-__acquires(r8a66597->lock)
+	__must_hold(&r8a66597->lock)
 {
 	if (usb_pipein(urb->pipe) && usb_pipetype(urb->pipe) != PIPE_CONTROL) {
 		void *ptr;
@@ -831,6 +831,7 @@ __acquires(r8a66597->lock)
 
 /* this function must be called with interrupt disabled */
 static void force_dequeue(struct r8a66597 *r8a66597, u16 pipenum, u16 address)
+	__must_hold(&r8a66597->lock)
 {
 	struct r8a66597_td *td, *next;
 	struct urb *urb;
@@ -857,6 +858,7 @@ static void force_dequeue(struct r8a66597 *r8a66597, u16 pipenum, u16 address)
 /* this function must be called with interrupt disabled */
 static void disable_r8a66597_pipe_all(struct r8a66597 *r8a66597,
 				      struct r8a66597_device *dev)
+	__must_hold(&r8a66597->lock)
 {
 	int check_ep0 = 0;
 	u16 pipenum;
@@ -1009,8 +1011,7 @@ static void start_root_hub_sampling(struct r8a66597 *r8a66597, int port,
 /* this function must be called with interrupt disabled */
 static void r8a66597_check_syssts(struct r8a66597 *r8a66597, int port,
 					u16 syssts)
-__releases(r8a66597->lock)
-__acquires(r8a66597->lock)
+	__must_hold(&r8a66597->lock)
 {
 	if (syssts == SE0) {
 		r8a66597_write(r8a66597, ~ATTCH, get_intsts_reg(port));
@@ -1051,6 +1052,7 @@ static void r8a66597_usb_connect(struct r8a66597 *r8a66597, int port)
 
 /* this function must be called with interrupt disabled */
 static void r8a66597_usb_disconnect(struct r8a66597 *r8a66597, int port)
+	__must_hold(&r8a66597->lock)
 {
 	struct r8a66597_device *dev = r8a66597->root_hub[port].dev;
 
@@ -1124,6 +1126,7 @@ static void prepare_packet_read(struct r8a66597 *r8a66597,
 /* this function must be called with interrupt disabled */
 static void prepare_packet_write(struct r8a66597 *r8a66597,
 				 struct r8a66597_td *td)
+	__must_hold(&r8a66597->lock)
 {
 	u16 tmp;
 	struct urb *urb = td->urb;
@@ -1192,6 +1195,7 @@ static int is_set_address(unsigned char *setup_packet)
 
 /* this function must be called with interrupt disabled */
 static int start_transfer(struct r8a66597 *r8a66597, struct r8a66597_td *td)
+	__must_hold(&r8a66597->lock)
 {
 	BUG_ON(!td);
 
@@ -1266,7 +1270,7 @@ static void set_td_timer(struct r8a66597 *r8a66597, struct r8a66597_td *td)
 /* this function must be called with interrupt disabled */
 static void finish_request(struct r8a66597 *r8a66597, struct r8a66597_td *td,
 		u16 pipenum, struct urb *urb, int status)
-__releases(r8a66597->lock) __acquires(r8a66597->lock)
+	__must_hold(&r8a66597->lock)
 {
 	int restart = 0;
 	struct usb_hcd *hcd = r8a66597_to_hcd(r8a66597);
@@ -1303,6 +1307,7 @@ __releases(r8a66597->lock) __acquires(r8a66597->lock)
 }
 
 static void packet_read(struct r8a66597 *r8a66597, u16 pipenum)
+	__must_hold(&r8a66597->lock)
 {
 	u16 tmp;
 	int rcv_len, bufsize, urb_len, size;
@@ -1380,6 +1385,7 @@ static void packet_read(struct r8a66597 *r8a66597, u16 pipenum)
 }
 
 static void packet_write(struct r8a66597 *r8a66597, u16 pipenum)
+	__must_hold(&r8a66597->lock)
 {
 	u16 tmp;
 	int bufsize, size;
@@ -1443,6 +1449,7 @@ static void packet_write(struct r8a66597 *r8a66597, u16 pipenum)
 
 
 static void check_next_phase(struct r8a66597 *r8a66597, int status)
+	__must_hold(&r8a66597->lock)
 {
 	struct r8a66597_td *td = r8a66597_get_td(r8a66597, 0);
 	struct urb *urb;
@@ -1493,6 +1500,7 @@ static int get_urb_error(struct r8a66597 *r8a66597, u16 pipenum)
 }
 
 static void irq_pipe_ready(struct r8a66597 *r8a66597)
+	__must_hold(&r8a66597->lock)
 {
 	u16 check;
 	u16 pipenum;
@@ -1527,6 +1535,7 @@ static void irq_pipe_ready(struct r8a66597 *r8a66597)
 }
 
 static void irq_pipe_empty(struct r8a66597 *r8a66597)
+	__must_hold(&r8a66597->lock)
 {
 	u16 tmp;
 	u16 check;
@@ -1565,6 +1574,7 @@ static void irq_pipe_empty(struct r8a66597 *r8a66597)
 }
 
 static void irq_pipe_nrdy(struct r8a66597 *r8a66597)
+	__must_hold(&r8a66597->lock)
 {
 	u16 check;
 	u16 pipenum;
@@ -1681,6 +1691,7 @@ static irqreturn_t r8a66597_irq(struct usb_hcd *hcd)
 
 /* this function must be called with interrupt disabled */
 static void r8a66597_root_hub_control(struct r8a66597 *r8a66597, int port)
+	__must_hold(&r8a66597->lock)
 {
 	u16 tmp;
 	struct r8a66597_root_hub *rh = &r8a66597->root_hub[port];
@@ -1976,8 +1987,6 @@ static int r8a66597_urb_dequeue(struct usb_hcd *hcd, struct urb *urb,
 
 static void r8a66597_endpoint_disable(struct usb_hcd *hcd,
 				      struct usb_host_endpoint *hep)
-__acquires(r8a66597->lock)
-__releases(r8a66597->lock)
 {
 	struct r8a66597 *r8a66597 = hcd_to_r8a66597(hcd);
 	struct r8a66597_pipe *pipe = (struct r8a66597_pipe *)hep->hcpriv;

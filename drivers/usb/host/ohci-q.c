@@ -39,8 +39,7 @@ static void urb_free_priv (struct ohci_hcd *hc, urb_priv_t *urb_priv)
  */
 static void
 finish_urb(struct ohci_hcd *ohci, struct urb *urb, int status)
-__releases(ohci->lock)
-__acquires(ohci->lock)
+	__must_hold(&ohci->lock)
 {
 	struct device *dev = ohci_to_hcd(ohci)->self.controller;
 	struct usb_host_endpoint *ep = urb->ep;
@@ -973,6 +972,7 @@ static void update_done_list(struct ohci_hcd *ohci)
 
 /* there are some urbs/eds to unlink; called in_irq(), with HCD locked */
 static void finish_unlinks(struct ohci_hcd *ohci)
+	__must_hold(&ohci->lock)
 {
 	unsigned	tick = ohci_frame_no(ohci);
 	struct ed	*ed, **last;
@@ -1148,6 +1148,7 @@ rescan_this:
 
 /* Take back a TD from the host controller */
 static void takeback_td(struct ohci_hcd *ohci, struct td *td)
+	__must_hold(&ohci->lock)
 {
 	struct urb	*urb = td->urb;
 	urb_priv_t	*urb_priv = urb->hcpriv;
@@ -1196,6 +1197,7 @@ static void takeback_td(struct ohci_hcd *ohci, struct td *td)
  * instead of scanning the (re-reversed) donelist as this does.
  */
 static void process_done_list(struct ohci_hcd *ohci)
+	__must_hold(&ohci->lock)
 {
 	struct td	*td;
 
@@ -1215,6 +1217,7 @@ static void process_done_list(struct ohci_hcd *ohci)
  * This routine takes care of it all.
  */
 static void ohci_work(struct ohci_hcd *ohci)
+	__must_hold(&ohci->lock)
 {
 	if (ohci->working) {
 		ohci->restart_work = 1;

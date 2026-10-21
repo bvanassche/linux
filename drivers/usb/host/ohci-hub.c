@@ -41,7 +41,8 @@
 	(OHCI_CTRL_CLE|OHCI_CTRL_BLE|OHCI_CTRL_PLE|OHCI_CTRL_IE)
 
 static void update_done_list(struct ohci_hcd *);
-static void ohci_work(struct ohci_hcd *);
+static void ohci_work(struct ohci_hcd *ohci)
+	__must_hold(&ohci->lock);
 
 #ifdef	CONFIG_PM
 static int ohci_rh_suspend (struct ohci_hcd *ohci, int autostop)
@@ -150,8 +151,7 @@ static inline struct ed *find_head (struct ed *ed)
 
 /* caller has locked the root hub */
 static int ohci_rh_resume (struct ohci_hcd *ohci)
-__releases(ohci->lock)
-__acquires(ohci->lock)
+	__context_unsafe(/* conditional locking */)
 {
 	struct usb_hcd		*hcd = ohci_to_hcd (ohci);
 	u32			temp, enables;

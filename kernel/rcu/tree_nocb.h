@@ -613,7 +613,7 @@ static bool rcu_nocb_try_bypass(struct rcu_data *rdp, struct rcu_head *rhp,
  */
 static void __call_rcu_nocb_wake(struct rcu_data *rdp, bool was_alldone,
 				 unsigned long flags)
-				 __releases(rdp->nocb_lock)
+	__context_unsafe(/* releases nocb_lock held by caller */)
 {
 	long bypass_len;
 	long lazy_len;

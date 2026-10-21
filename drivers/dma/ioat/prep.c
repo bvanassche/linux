@@ -506,6 +506,12 @@ __ioat_prep_pq16_lock(struct dma_chan *c, enum sum_check_flags *result,
 		if (!desc->sed) {
 			dev_err(to_dev(ioat_chan),
 				"%s: no free sed entries\n", __func__);
+			while (i--) {
+				desc = ioat_get_ring_ent(ioat_chan, idx + i);
+				ioat_free_sed(ioat_dma, desc->sed);
+				desc->sed = NULL;
+			}
+			spin_unlock_bh(&ioat_chan->prep_lock);
 			return NULL;
 		}
 

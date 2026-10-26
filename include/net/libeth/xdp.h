@@ -1688,7 +1688,7 @@ name(struct libeth_xdp_buff *xdp, struct libeth_xdp_tx_bulk *bq,	      \
 	__LIBETH_XDP_DEFINE_FINALIZE(name, flush, finalize, xdp)
 
 #define __LIBETH_XDP_DEFINE_FINALIZE(name, flush, finalize, pfx)	      \
-void name(struct libeth_xdp_tx_bulk *bq)				      \
+void name(struct libeth_xdp_tx_bulk *bq) __releases_shared(RCU)		      \
 {									      \
 	libeth_##pfx##_finalize_rx(bq, flush, finalize);		      \
 }

@@ -558,42 +558,41 @@ static int prepare_shadow_batch_buffer(struct intel_vgpu_workload *workload)
 		 * directly.
 		 */
 		if (!bb->ppgtt) {
-			i915_gem_ww_ctx_init(&ww, false);
-retry:
-			i915_gem_object_lock(bb->obj, &ww);
+			for_i915_gem_ww(&ww, ret, false) {
+				ret = i915_gem_object_lock(bb->obj, &ww);
+				if (ret)
+					continue;
 
-			bb->vma = i915_gem_object_ggtt_pin_ww(bb->obj, &ww,
-							      NULL, 0, 0, 0);
-			if (IS_ERR(bb->vma)) {
-				ret = PTR_ERR(bb->vma);
-				if (ret == -EDEADLK) {
-					ret = i915_gem_ww_ctx_backoff(&ww);
-					if (!ret)
-						goto retry;
+				bb->vma = i915_gem_object_ggtt_pin_ww(bb->obj,
+								      &ww, NULL,
+								      0, 0, 0);
+				if (IS_ERR(bb->vma)) {
+					ret = PTR_ERR(bb->vma);
+					continue;
 				}
-				goto err;
+
+				/* relocate shadow batch buffer */
+				bb->bb_start_cmd_va[1] =
+					i915_ggtt_offset(bb->vma);
+				if (gmadr_bytes == 8)
+					bb->bb_start_cmd_va[2] = 0;
+
+				ret = i915_vma_move_to_active(bb->vma,
+							      workload->req,
+							      __EXEC_OBJECT_NO_REQUEST_AWAIT);
+				if (ret)
+					continue;
+
+				/* No one is going to touch shadow bb from now on. */
+				i915_gem_object_flush_map(bb->obj);
 			}
-
-			/* relocate shadow batch buffer */
-			bb->bb_start_cmd_va[1] = i915_ggtt_offset(bb->vma);
-			if (gmadr_bytes == 8)
-				bb->bb_start_cmd_va[2] = 0;
-
-			ret = i915_vma_move_to_active(bb->vma, workload->req,
-						      __EXEC_OBJECT_NO_REQUEST_AWAIT);
-			if (ret)
-				goto err;
-
-			/* No one is going to touch shadow bb from now on. */
-			i915_gem_object_flush_map(bb->obj);
-			i915_gem_ww_ctx_fini(&ww);
+			if (ret) {
+				release_shadow_batch_buffer(workload);
+				return ret;
+			}
 		}
 	}
 	return 0;
-err:
-	i915_gem_ww_ctx_fini(&ww);
-	release_shadow_batch_buffer(workload);
-	return ret;
 }
 
 static void update_wa_ctx_2_shadow_ctx(struct intel_shadow_wa_ctx *wa_ctx)
@@ -624,23 +623,21 @@ static int prepare_shadow_wa_ctx(struct intel_shadow_wa_ctx *wa_ctx)
 	if (wa_ctx->indirect_ctx.size == 0)
 		return 0;
 
-	i915_gem_ww_ctx_init(&ww, false);
-retry:
-	i915_gem_object_lock(wa_ctx->indirect_ctx.obj, &ww);
+	for_i915_gem_ww(&ww, ret, false) {
+		ret = i915_gem_object_lock(wa_ctx->indirect_ctx.obj, &ww);
+		if (ret)
+			continue;
 
-	vma = i915_gem_object_ggtt_pin_ww(wa_ctx->indirect_ctx.obj, &ww, NULL,
-					  0, CACHELINE_BYTES, 0);
-	if (IS_ERR(vma)) {
-		ret = PTR_ERR(vma);
-		if (ret == -EDEADLK) {
-			ret = i915_gem_ww_ctx_backoff(&ww);
-			if (!ret)
-				goto retry;
+		vma = i915_gem_object_ggtt_pin_ww(wa_ctx->indirect_ctx.obj,
+						  &ww, NULL, 0,
+						  CACHELINE_BYTES, 0);
+		if (IS_ERR(vma)) {
+			ret = PTR_ERR(vma);
+			continue;
 		}
-		return ret;
 	}
-
-	i915_gem_ww_ctx_fini(&ww);
+	if (ret)
+		return ret;
 
 	/* FIXME: we are not tracking our pinned VMA leaving it
 	 * up to the core to fix up the stray pin_count upon

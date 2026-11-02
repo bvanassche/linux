@@ -13,8 +13,13 @@ int ww_mutex_trylock(struct ww_mutex *lock, struct ww_acquire_ctx *ww_ctx)
 {
 	struct rt_mutex *rtm = &lock->base;
 
-	if (!ww_ctx)
-		return rt_mutex_trylock(rtm);
+	if (!ww_ctx) {
+		int ret = rt_mutex_trylock(&lock->base);
+
+		if (ret)
+			__acquire(lock);
+		return ret;
+	}
 
 	/*
 	 * Reset the wounded flag after a kill. No other process can
@@ -27,6 +32,8 @@ int ww_mutex_trylock(struct ww_mutex *lock, struct ww_acquire_ctx *ww_ctx)
 	if (__rt_mutex_trylock(&rtm->rtmutex)) {
 		ww_mutex_set_context_fastpath(lock, ww_ctx);
 		mutex_acquire_nest(&rtm->dep_map, 0, 1, &ww_ctx->dep_map, _RET_IP_);
+		__acquire(lock);
+		__acquire(&lock->base);
 		return 1;
 	}
 
@@ -37,6 +44,9 @@ EXPORT_SYMBOL(ww_mutex_trylock);
 static int __sched
 __ww_rt_mutex_lock(struct ww_mutex *lock, struct ww_acquire_ctx *ww_ctx,
 		   unsigned int state, unsigned long ip)
+	__cond_acquires(0, lock)
+	__cond_acquires(0, &lock->base)
+	__must_hold(ww_ctx)
 {
 	struct lockdep_map __maybe_unused *nest_lock = NULL;
 	struct rt_mutex *rtm = &lock->base;
@@ -65,14 +75,20 @@ __ww_rt_mutex_lock(struct ww_mutex *lock, struct ww_acquire_ctx *ww_ctx,
 	if (likely(rt_mutex_try_acquire(&rtm->rtmutex))) {
 		if (ww_ctx)
 			ww_mutex_set_context_fastpath(lock, ww_ctx);
+		__acquire(lock);
+		__acquire(&lock->base);
 		return 0;
 	}
 
 	ret = rt_mutex_slowlock(&rtm->rtmutex, ww_ctx, state);
 
-	if (ret)
+	if (ret) {
 		mutex_release(&rtm->dep_map, ip);
-	return ret;
+		return ret;
+	}
+	__acquire(lock);
+	__acquire(&lock->base);
+	return 0;
 }
 
 int __sched

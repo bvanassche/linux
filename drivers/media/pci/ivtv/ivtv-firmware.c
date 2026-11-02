@@ -265,6 +265,7 @@ void ivtv_init_mpeg_decoder(struct ivtv *itv)
 
 /* Try to restart the card & restore previous settings */
 static int ivtv_firmware_restart(struct ivtv *itv)
+	__must_hold(&itv->serialize_lock)
 {
 	int rc = 0;
 	v4l2_std_id std;
@@ -321,6 +322,7 @@ static int ivtv_firmware_restart(struct ivtv *itv)
 /* Check firmware running state. The checks fall through
    allowing multiple failures to be logged. */
 int ivtv_firmware_check(struct ivtv *itv, char *where)
+	__must_hold(&itv->serialize_lock)
 {
 	int res = 0;
 

@@ -481,6 +481,8 @@ int ivtv_start_v4l2_encode_stream(struct ivtv_stream *s)
 	if (s->vdev.v4l2_dev == NULL)
 		return -EINVAL;
 
+	lockdep_assert_held(&itv->serialize_lock);
+
 	IVTV_DEBUG_INFO("Start encoder stream %s\n", s->name);
 
 	switch (s->type) {
@@ -651,6 +653,8 @@ static int ivtv_setup_v4l2_decode_stream(struct ivtv_stream *s)
 
 	if (s->vdev.v4l2_dev == NULL)
 		return -EINVAL;
+
+	lockdep_assert_held(&itv->serialize_lock);
 
 	IVTV_DEBUG_INFO("Setting some initial decoder settings\n");
 
@@ -966,6 +970,7 @@ int ivtv_stop_v4l2_decode_stream(struct ivtv_stream *s, int flags, u64 pts)
 }
 
 int ivtv_passthrough_mode(struct ivtv *itv, int enable)
+	__must_hold(&itv->serialize_lock)
 {
 	struct ivtv_stream *yuv_stream = &itv->streams[IVTV_ENC_STREAM_TYPE_YUV];
 	struct ivtv_stream *dec_stream = &itv->streams[IVTV_DEC_STREAM_TYPE_YUV];

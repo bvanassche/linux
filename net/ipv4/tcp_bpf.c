@@ -108,6 +108,7 @@ static bool tcp_bpf_redir_allowed(const struct sock *sk)
 
 static int tcp_bpf_push(struct sock *sk, struct sk_msg *msg, u32 apply_bytes,
 			int flags, bool uncharge)
+	__must_hold(sk)
 {
 	struct msghdr msghdr = {};
 	bool apply = apply_bytes;

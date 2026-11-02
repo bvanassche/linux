@@ -6635,32 +6635,32 @@ static int ext4_sync_fs(struct super_block *sb, int wait)
  */
 static int ext4_freeze(struct super_block *sb)
 {
-	int error = 0;
+	int error;
 	journal_t *journal = EXT4_SB(sb)->s_journal;
 
-	if (journal) {
-		/* Now we set up the journal barrier. */
-		jbd2_journal_lock_updates(journal);
+	if (!journal)
+		return ext4_commit_super(sb);
 
-		/*
-		 * Don't clear the needs_recovery flag if we failed to
-		 * flush the journal.
-		 */
-		error = jbd2_journal_flush(journal, 0);
-		if (error < 0)
-			goto out;
+	/* Now we set up the journal barrier. */
+	jbd2_journal_lock_updates(journal);
 
-		/* Journal blocked and flushed, clear needs_recovery flag. */
-		ext4_clear_feature_journal_needs_recovery(sb);
-		if (ext4_orphan_file_empty(sb))
-			ext4_clear_feature_orphan_present(sb);
-	}
+	/*
+	 * Don't clear the needs_recovery flag if we failed to
+	 * flush the journal.
+	 */
+	error = jbd2_journal_flush(journal, 0);
+	if (error < 0)
+		goto out;
+
+	/* Journal blocked and flushed, clear needs_recovery flag. */
+	ext4_clear_feature_journal_needs_recovery(sb);
+	if (ext4_orphan_file_empty(sb))
+		ext4_clear_feature_orphan_present(sb);
 
 	error = ext4_commit_super(sb);
 out:
-	if (journal)
-		/* we rely on upper layer to stop further updates */
-		jbd2_journal_unlock_updates(journal);
+	/* we rely on upper layer to stop further updates */
+	jbd2_journal_unlock_updates(journal);
 	return error;
 }
 

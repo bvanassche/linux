@@ -5,17 +5,9 @@
 #include <linux/compiler.h>
 #include <linux/types.h>
 
-#include <asm/errno.h>
+#include <linux/err_defs.h>
 
-/*
- * Kernel pointers have redundant information, so we can use a
- * scheme where we can return either an error code or a normal
- * pointer with the same return value.
- *
- * This should be a per-architecture thing, to allow different
- * error and pointer decisions.
- */
-#define MAX_ERRNO	4095
+#include <asm/errno.h>
 
 #ifndef __ASSEMBLY__
 

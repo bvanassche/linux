@@ -6531,6 +6531,7 @@ L:	llvm@lists.linux.dev
 S:	Maintained
 F:	Documentation/dev-tools/context-analysis.rst
 F:	include/linux/compiler-context-analysis.h
+F:	include/linux/err_defs.h
 F:	lib/test_context-analysis.c
 F:	scripts/Makefile.context-analysis
 F:	scripts/context-analysis-suppression.txt

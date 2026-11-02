@@ -6,6 +6,8 @@
 #ifndef _LINUX_COMPILER_CONTEXT_ANALYSIS_H
 #define _LINUX_COMPILER_CONTEXT_ANALYSIS_H
 
+#include <linux/err_defs.h>
+
 #if defined(WARN_CONTEXT_ANALYSIS) && !defined(__CHECKER__) && !defined(__GENKSYMS__)
 
 # define __CONTEXT_ANALYSIS_ENABLED 1
@@ -349,6 +351,20 @@ static inline void _context_unsafe_alias(void **p) { }
 	__try_acquires_ctx_lock_range(first, last, __VA_ARGS__)
 
 /**
+ * __cond_acquires_err_ptr() - function attribute, function conditionally
+ *                             acquires context lock(s) exclusively unless
+ *                             returning an error pointer
+ * @...: context lock instance pointer(s)
+ *
+ * Function attribute declaring that the function conditionally acquires the
+ * given context lock instance(s) exclusively, but does not release them. The
+ * context lock(s) are acquired if and only if the function returns a valid
+ * non-error pointer (or NULL), i.e. when IS_ERR() evaluates to false.
+ */
+#define __cond_acquires_err_ptr(...)					\
+	__cond_acquires_range(0, (unsigned long)-MAX_ERRNO - 1, __VA_ARGS__)
+
+/**
  * __releases() - function attribute, function releases a context lock exclusively
  *
  * Function attribute declaring that the function releases the given context
@@ -449,6 +465,21 @@ static inline void _context_unsafe_alias(void **p) { }
  */
 #define __cond_acquires_shared_range(first, last, ...) \
 	__try_acquires_shared_ctx_lock_range(first, last, __VA_ARGS__)
+
+/**
+ * __cond_acquires_shared_err_ptr() - function attribute, function conditionally
+ *                                    acquires context lock(s) shared unless
+ *                                    returning an error pointer
+ * @...: context lock instance pointer(s)
+ *
+ * Function attribute declaring that the function conditionally acquires the
+ * given context lock instance(s) with shared access, but does not release
+ * them. The context lock(s) are acquired if and only if the function returns
+ * a valid non-error pointer (or NULL), i.e. when IS_ERR() evaluates to false.
+ */
+#define __cond_acquires_shared_err_ptr(...)			\
+	__cond_acquires_shared_range(0,				\
+				     (unsigned long)-MAX_ERRNO - 1, __VA_ARGS__)
 
 /**
  * __releases_shared() - function attribute, function releases a

@@ -48,9 +48,12 @@ static __always_inline int __rt_mutex_lock_common(struct rt_mutex *lock,
 	might_sleep();
 	mutex_acquire_nest(&lock->dep_map, subclass, 0, nest_lock, _RET_IP_);
 	ret = __rt_mutex_lock(&lock->rtmutex, state);
-	if (ret)
+	if (ret) {
 		mutex_release(&lock->dep_map, _RET_IP_);
-	return ret;
+		return ret;
+	}
+	__acquire(lock);
+	return 0;
 }
 
 void rt_mutex_base_init(struct rt_mutex_base *rtb)
@@ -68,26 +71,14 @@ EXPORT_SYMBOL(rt_mutex_base_init);
  */
 void __sched rt_mutex_lock_nested(struct rt_mutex *lock, unsigned int subclass)
 {
-	if (__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, NULL, subclass) == 0)
-		return;
-	/*
-	 * The code below is never reached because __rt_mutex_lock_common() only
-	 * returns an error code if interrupted by a signal or upon a timeout.
-	 */
-	WARN_ON_ONCE(true);
+	__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, NULL, subclass);
 	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(rt_mutex_lock_nested);
 
 void __sched _rt_mutex_lock_nest_lock(struct rt_mutex *lock, struct lockdep_map *nest_lock)
 {
-	if (__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, nest_lock, 0) == 0)
-		return;
-	/*
-	 * The code below is never reached because __rt_mutex_lock_common() only
-	 * returns an error code if interrupted by a signal or upon a timeout.
-	 */
-	WARN_ON_ONCE(true);
+	__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, nest_lock, 0);
 	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(_rt_mutex_lock_nest_lock);
@@ -101,13 +92,7 @@ EXPORT_SYMBOL_GPL(_rt_mutex_lock_nest_lock);
  */
 void __sched rt_mutex_lock(struct rt_mutex *lock)
 {
-	if (__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, NULL, 0) == 0)
-		return;
-	/*
-	 * The code below is never reached because __rt_mutex_lock_common() only
-	 * returns an error code if interrupted by a signal or upon a timeout.
-	 */
-	WARN_ON_ONCE(true);
+	__rt_mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, NULL, 0);
 	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(rt_mutex_lock);
@@ -163,9 +148,11 @@ int __sched rt_mutex_trylock(struct rt_mutex *lock)
 		return 0;
 
 	ret = __rt_mutex_trylock(&lock->rtmutex);
-	if (ret)
-		mutex_acquire(&lock->dep_map, 0, 1, _RET_IP_);
+	if (!ret)
+		return 0;
 
+	mutex_acquire(&lock->dep_map, 0, 1, _RET_IP_);
+	__acquire(lock);
 	return ret;
 }
 EXPORT_SYMBOL_GPL(rt_mutex_trylock);
@@ -553,18 +540,20 @@ static __always_inline int __mutex_lock_common(struct mutex *lock,
 					       unsigned int subclass,
 					       struct lockdep_map *nest_lock,
 					       unsigned long ip)
-	__acquires(lock) __no_context_analysis
+	__cond_acquires(0, lock)
 {
 	int ret;
 
 	might_sleep();
 	mutex_acquire_nest(&lock->dep_map, subclass, 0, nest_lock, ip);
 	ret = __rt_mutex_lock(&lock->rtmutex, state);
-	if (ret)
+	if (ret) {
 		mutex_release(&lock->dep_map, ip);
-	else
-		lock_acquired(&lock->dep_map, ip);
-	return ret;
+		return ret;
+	}
+	lock_acquired(&lock->dep_map, ip);
+	__acquire(lock);
+	return 0;
 }
 
 #ifdef CONFIG_DEBUG_LOCK_ALLOC
@@ -578,6 +567,7 @@ EXPORT_SYMBOL(mutex_rt_init_lockdep);
 void __sched mutex_lock_nested(struct mutex *lock, unsigned int subclass)
 {
 	__mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, subclass, NULL, _RET_IP_);
+	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(mutex_lock_nested);
 
@@ -585,6 +575,7 @@ void __sched _mutex_lock_nest_lock(struct mutex *lock,
 				   struct lockdep_map *nest_lock)
 {
 	__mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, 0, nest_lock, _RET_IP_);
+	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(_mutex_lock_nest_lock);
 
@@ -611,6 +602,7 @@ void __sched mutex_lock_io_nested(struct mutex *lock, unsigned int subclass)
 	token = io_schedule_prepare();
 	__mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, subclass, NULL, _RET_IP_);
 	io_schedule_finish(token);
+	__acquire(lock);
 }
 EXPORT_SYMBOL_GPL(mutex_lock_io_nested);
 
@@ -623,9 +615,11 @@ int __sched _mutex_trylock_nest_lock(struct mutex *lock,
 		return 0;
 
 	ret = __rt_mutex_trylock(&lock->rtmutex);
-	if (ret)
-		mutex_acquire_nest(&lock->dep_map, 0, 1, nest_lock, _RET_IP_);
+	if (!ret)
+		return 0;
 
+	mutex_acquire_nest(&lock->dep_map, 0, 1, nest_lock, _RET_IP_);
+	__acquire(lock);
 	return ret;
 }
 EXPORT_SYMBOL_GPL(_mutex_trylock_nest_lock);
@@ -640,6 +634,7 @@ EXPORT_SYMBOL(mutex_rt_init_generic);
 void __sched mutex_lock(struct mutex *lock)
 {
 	__mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, 0, NULL, _RET_IP_);
+	__acquire(lock);
 }
 EXPORT_SYMBOL(mutex_lock);
 
@@ -661,15 +656,23 @@ void __sched mutex_lock_io(struct mutex *lock)
 
 	__mutex_lock_common(lock, TASK_UNINTERRUPTIBLE, 0, NULL, _RET_IP_);
 	io_schedule_finish(token);
+	__acquire(lock);
 }
 EXPORT_SYMBOL(mutex_lock_io);
 
 int __sched mutex_trylock(struct mutex *lock)
 {
+	int ret;
+
 	if (IS_ENABLED(CONFIG_DEBUG_RT_MUTEXES) && WARN_ON_ONCE(!in_task()))
 		return 0;
 
-	return __rt_mutex_trylock(&lock->rtmutex);
+	ret = __rt_mutex_trylock(&lock->rtmutex);
+	if (!ret)
+		return 0;
+
+	__acquire(lock);
+	return ret;
 }
 EXPORT_SYMBOL(mutex_trylock);
 #endif /* !CONFIG_DEBUG_LOCK_ALLOC */

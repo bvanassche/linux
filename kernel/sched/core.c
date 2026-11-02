@@ -5240,7 +5240,8 @@ static void do_balance_callbacks(struct rq *rq, struct balance_callback *head)
 	}
 }
 
-static void balance_push(struct rq *rq);
+static void balance_push(struct rq *rq)
+	__must_hold(__rq_lockp(rq));
 
 /*
  * balance_push_callback is a right abuse of the callback interface and plays
@@ -7209,6 +7210,7 @@ migrate_task:
 #else /* SCHED_PROXY_EXEC */
 static struct task_struct *
 find_proxy_task(struct rq *rq, struct task_struct *donor, struct rq_flags *rf)
+	__must_hold(__rq_lockp(rq))
 {
 	WARN_ONCE(1, "This should never be called in the !SCHED_PROXY_EXEC case\n");
 	return donor;
@@ -8580,6 +8582,7 @@ static void balance_hotplug_wait(void)
 #else /* !CONFIG_HOTPLUG_CPU: */
 
 static inline void balance_push(struct rq *rq)
+	__must_hold(__rq_lockp(rq))
 {
 }
 

@@ -51,7 +51,7 @@ static irqreturn_t ocelot_xtr_irq_handler(int irq, void *arg)
 	struct ocelot *ocelot = arg;
 	int grp = 0, err = 0;
 
-	ocelot_lock_xtr_grp(ocelot, grp);
+	ocelot_lock_xtr_grp_bh(ocelot, grp);
 
 	while (ocelot_read(ocelot, QS_XTR_DATA_PRESENT) & BIT(grp)) {
 		struct sk_buff *skb;
@@ -71,7 +71,7 @@ out:
 	if (err < 0)
 		ocelot_drain_cpu_queue(ocelot, 0);
 
-	ocelot_unlock_xtr_grp(ocelot, grp);
+	ocelot_unlock_xtr_grp_bh(ocelot, grp);
 
 	return IRQ_HANDLED;
 }

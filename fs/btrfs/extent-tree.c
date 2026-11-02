@@ -5265,6 +5265,7 @@ static struct extent_buffer *
 btrfs_init_new_buffer(struct btrfs_trans_handle *trans, struct btrfs_root *root,
 		      u64 bytenr, int level, u64 owner,
 		      enum btrfs_lock_nesting nest)
+	__context_unsafe(/* returns a locked extent buffer on success */)
 {
 	struct btrfs_fs_info *fs_info = root->fs_info;
 	struct btrfs_eb_prealloc pa = { 0 };
@@ -5354,6 +5355,7 @@ struct extent_buffer *btrfs_alloc_tree_block(struct btrfs_trans_handle *trans,
 					     u64 empty_size,
 					     u64 reloc_src_root,
 					     enum btrfs_lock_nesting nest)
+	__context_unsafe(/* returns a locked extent buffer on success */)
 {
 	struct btrfs_fs_info *fs_info = root->fs_info;
 	struct btrfs_key ins;
@@ -5785,6 +5787,7 @@ static int check_next_block_uptodate(struct btrfs_trans_handle *trans,
 				     struct btrfs_path *path,
 				     struct walk_control *wc,
 				     struct extent_buffer *next)
+	__context_unsafe(/* conditional locking */)
 {
 	struct btrfs_tree_parent_check check = { 0 };
 	u64 generation;
@@ -5923,6 +5926,7 @@ static noinline int do_walk_down(struct btrfs_trans_handle *trans,
 				 struct btrfs_root *root,
 				 struct btrfs_path *path,
 				 struct walk_control *wc)
+	__context_unsafe(/* conditional locking */)
 {
 	struct btrfs_fs_info *fs_info = root->fs_info;
 	struct btrfs_eb_prealloc pa = { 0 };
@@ -6035,6 +6039,7 @@ static noinline int walk_up_proc(struct btrfs_trans_handle *trans,
 				 struct btrfs_root *root,
 				 struct btrfs_path *path,
 				 struct walk_control *wc)
+	__context_unsafe(/* conditional locking */)
 {
 	struct btrfs_fs_info *fs_info = root->fs_info;
 	int ret = 0;
@@ -6364,6 +6369,7 @@ int btrfs_drop_snapshot(struct btrfs_root *root, bool update_ref, bool for_reloc
 		level = btrfs_header_level(root->node);
 		while (1) {
 			btrfs_tree_lock(path->nodes[level]);
+			__release(&path->nodes[level]->lock);
 			path->locks[level] = BTRFS_WRITE_LOCK;
 
 			/*
@@ -6382,6 +6388,7 @@ int btrfs_drop_snapshot(struct btrfs_root *root, bool update_ref, bool for_reloc
 			if (level == btrfs_root_drop_level(root_item))
 				break;
 
+			__acquire(&path->nodes[level]->lock);
 			btrfs_tree_unlock(path->nodes[level]);
 			path->locks[level] = 0;
 			WARN_ON(wc->refs[level] != 1);

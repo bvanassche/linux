@@ -15,6 +15,11 @@
 
 static const u32 ecp5_spi_max_speed_hz = 60000000;
 
+static inline struct spi_device *sysconfig_to_spi(struct device *dev)
+{
+	return to_spi_device(dev);
+}
+
 static int sysconfig_spi_cmd_transfer(struct sysconfig_priv *priv,
 				      const void *tx_buf, size_t tx_len,
 				      void *rx_buf, size_t rx_len)
@@ -25,9 +30,10 @@ static int sysconfig_spi_cmd_transfer(struct sysconfig_priv *priv,
 }
 
 static int sysconfig_spi_bitstream_burst_init(struct sysconfig_priv *priv)
+	__cond_acquires(0, &sysconfig_to_spi(priv->dev)->controller->bus_lock_mutex)
 {
 	const u8 lsc_bitstream_burst[] = SYSCONFIG_LSC_BITSTREAM_BURST;
-	struct spi_device *spi = to_spi_device(priv->dev);
+	struct spi_device *spi = sysconfig_to_spi(priv->dev);
 	struct spi_transfer xfer = {};
 	struct spi_message msg;
 	size_t buf_len;
@@ -78,8 +84,9 @@ static int sysconfig_spi_bitstream_burst_write(struct sysconfig_priv *priv,
 }
 
 static int sysconfig_spi_bitstream_burst_complete(struct sysconfig_priv *priv)
+	__releases(&sysconfig_to_spi(priv->dev)->controller->bus_lock_mutex)
 {
-	struct spi_device *spi = to_spi_device(priv->dev);
+	struct spi_device *spi = sysconfig_to_spi(priv->dev);
 
 	/* Bitstream burst write is done, release SPI bus */
 	spi_bus_unlock(spi->controller);

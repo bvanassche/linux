@@ -1201,12 +1201,15 @@ static inline void nvme_mpath_stop(struct nvme_ctrl *ctrl)
 {
 }
 static inline void nvme_mpath_unfreeze(struct nvme_subsystem *subsys)
+	__must_hold(&subsys->lock)
 {
 }
 static inline void nvme_mpath_wait_freeze(struct nvme_subsystem *subsys)
+	__must_hold(&subsys->lock)
 {
 }
 static inline void nvme_mpath_start_freeze(struct nvme_subsystem *subsys)
+	__must_hold(&subsys->lock)
 {
 }
 static inline void nvme_mpath_default_iopolicy(struct nvme_subsystem *subsys)

@@ -1645,7 +1645,8 @@ int tcp_v6_do_rcv(struct sock *sk, struct sk_buff *skb)
 		if (!nsk)
 			return 0;
 		if (nsk != sk) {
-			reason = tcp_child_process(sk, nsk, skb);
+			/* Child socket lock was acquired conditionally in tcp_v6_hnd_req(). */
+			reason = context_unsafe(tcp_child_process(sk, nsk, skb));
 			sock_put(nsk);
 			if (reason)
 				goto reset;

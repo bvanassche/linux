@@ -12,6 +12,7 @@
 #include <linux/refcount.h>
 #include <linux/errno.h>
 #include <linux/security.h>
+#include <linux/fs/super_types.h>
 #include <linux/mutex.h>
 
 struct cred;
@@ -21,7 +22,6 @@ struct file_system_type;
 struct mnt_namespace;
 struct net;
 struct pid_namespace;
-struct super_block;
 struct user_namespace;
 struct vfsmount;
 struct path;
@@ -118,7 +118,8 @@ struct fs_context_operations {
 	int (*parse_param)(struct fs_context *fc, struct fs_parameter *param);
 	int (*parse_monolithic)(struct fs_context *fc, void *data);
 	int (*get_tree)(struct fs_context *fc);
-	int (*reconfigure)(struct fs_context *fc);
+	int (*reconfigure)(struct fs_context *fc, struct super_block *sb)
+		__must_hold(&sb->s_umount);
 };
 
 /*

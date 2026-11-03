@@ -493,7 +493,7 @@ static int switchtec_dev_release(struct inode *inode, struct file *filp)
 
 static int lock_mutex_and_test_alive(struct switchtec_dev *stdev)
 {
-	if (mutex_lock_interruptible(&stdev->mrpc_mutex))
+	if (mutex_lock_interruptible(&stdev->mrpc_mutex) < 0)
 		return -EINTR;
 
 	if (!stdev->alive) {

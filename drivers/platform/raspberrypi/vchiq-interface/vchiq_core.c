@@ -2099,7 +2099,7 @@ parse_message(struct vchiq_state *state, struct vchiq_header *header)
 				&service->bulk_rx : &service->bulk_tx;
 
 			DEBUG_TRACE(PARSE_LINE);
-			if (mutex_lock_killable(&service->bulk_mutex)) {
+			if (mutex_lock_killable(&service->bulk_mutex) < 0) {
 				DEBUG_TRACE(PARSE_LINE);
 				goto bail_not_ready;
 			}

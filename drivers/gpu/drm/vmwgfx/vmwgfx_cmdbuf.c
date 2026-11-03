@@ -208,7 +208,7 @@ static int vmw_cmdbuf_preempt(struct vmw_cmdbuf_man *man, u32 context);
 static int vmw_cmdbuf_cur_lock(struct vmw_cmdbuf_man *man, bool interruptible)
 {
 	if (interruptible) {
-		if (mutex_lock_interruptible(&man->cur_mutex))
+		if (mutex_lock_interruptible(&man->cur_mutex) < 0)
 			return -ERESTARTSYS;
 	} else {
 		mutex_lock(&man->cur_mutex);

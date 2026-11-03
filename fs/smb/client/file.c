@@ -1448,7 +1448,7 @@ static int cifs_do_truncate(const unsigned int xid, struct dentry *dentry)
 	int rc;
 
 	rc = inode_lock_killable(inode);
-	if (rc)
+	if (rc < 0)
 		return -ERESTARTSYS;
 
 	filemap_invalidate_lock(inode->i_mapping);

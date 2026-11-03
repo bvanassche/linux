@@ -41,7 +41,7 @@ static __always_inline int __rt_mutex_lock_common(struct rt_mutex *lock,
 						  unsigned int state,
 						  struct lockdep_map *nest_lock,
 						  unsigned int subclass)
-	__cond_acquires(0, lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	int ret;
 
@@ -108,6 +108,7 @@ EXPORT_SYMBOL_GPL(rt_mutex_lock);
  * -EINTR	when interrupted by a signal
  */
 int __sched rt_mutex_lock_interruptible(struct rt_mutex *lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __rt_mutex_lock_common(lock, TASK_INTERRUPTIBLE, NULL, 0);
 }
@@ -123,6 +124,7 @@ EXPORT_SYMBOL_GPL(rt_mutex_lock_interruptible);
  * -EINTR	when interrupted by a signal
  */
 int __sched rt_mutex_lock_killable(struct rt_mutex *lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __rt_mutex_lock_common(lock, TASK_KILLABLE, NULL, 0);
 }
@@ -540,7 +542,7 @@ static __always_inline int __mutex_lock_common(struct mutex *lock,
 					       unsigned int subclass,
 					       struct lockdep_map *nest_lock,
 					       unsigned long ip)
-	__cond_acquires(0, lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	int ret;
 
@@ -581,6 +583,7 @@ EXPORT_SYMBOL_GPL(_mutex_lock_nest_lock);
 
 int __sched mutex_lock_interruptible_nested(struct mutex *lock,
 					    unsigned int subclass)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __mutex_lock_common(lock, TASK_INTERRUPTIBLE, subclass, NULL, _RET_IP_);
 }
@@ -588,6 +591,7 @@ EXPORT_SYMBOL_GPL(mutex_lock_interruptible_nested);
 
 int __sched _mutex_lock_killable(struct mutex *lock, unsigned int subclass,
 				 struct lockdep_map *nest_lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __mutex_lock_common(lock, TASK_KILLABLE, subclass, nest_lock, _RET_IP_);
 }
@@ -639,12 +643,14 @@ void __sched mutex_lock(struct mutex *lock)
 EXPORT_SYMBOL(mutex_lock);
 
 int __sched mutex_lock_interruptible(struct mutex *lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __mutex_lock_common(lock, TASK_INTERRUPTIBLE, 0, NULL, _RET_IP_);
 }
 EXPORT_SYMBOL(mutex_lock_interruptible);
 
 int __sched mutex_lock_killable(struct mutex *lock)
+	__cond_acquires_range(0, INT_MAX, lock)
 {
 	return __mutex_lock_common(lock, TASK_KILLABLE, 0, NULL, _RET_IP_);
 }

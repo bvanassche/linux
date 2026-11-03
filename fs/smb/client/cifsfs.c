@@ -495,7 +495,7 @@ static long cifs_fallocate(struct file *file, int mode, loff_t off, loff_t len)
 		return -EOPNOTSUPP;
 
 	rc = inode_lock_killable(inode);
-	if (rc)
+	if (rc < 0)
 		return rc;
 
 	netfs_wait_for_outstanding_io(inode);

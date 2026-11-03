@@ -602,8 +602,7 @@ static ssize_t waiters_read(struct file *file, char __user *userbuf,
 	ssize_t rv;
 
 	mutex_lock(&debug_buf_lock);
-	ret = dlm_lock_recovery_try(ls);
-	if (!ret) {
+	if (!dlm_lock_recovery_try(ls)) {
 		rv = -EAGAIN;
 		goto out;
 	}

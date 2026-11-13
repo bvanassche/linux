@@ -1028,50 +1028,13 @@ static bool keyring_detect_restriction_cycle(const struct key *dest_keyring,
 	return false;
 }
 
-/**
- * keyring_restrict - Look up and apply a restriction to a keyring
- * @keyring_ref: The keyring to be restricted
- * @type: The key type that will provide the restriction checker.
- * @restriction: The restriction options to apply to the keyring
- *
- * Look up a keyring and apply a restriction to it.  The restriction is managed
- * by the specific key type, but can be configured by the options specified in
- * the restriction string.
- */
-int keyring_restrict(key_ref_t keyring_ref, const char *type,
-		     const char *restriction)
+static int __keyring_restrict(struct key *keyring,
+			      struct key_restriction *restrict_link)
 {
-	struct key *keyring;
-	struct key_type *restrict_type = NULL;
-	struct key_restriction *restrict_link;
 	int ret = 0;
 
-	keyring = key_ref_to_ptr(keyring_ref);
-	key_check(keyring);
-
-	if (keyring->type != &key_type_keyring)
-		return -ENOTDIR;
-
-	if (!type) {
-		restrict_link = keyring_restriction_alloc(restrict_link_reject);
-	} else {
-		restrict_type = key_type_lookup(type);
-
-		if (IS_ERR(restrict_type))
-			return PTR_ERR(restrict_type);
-
-		if (!restrict_type->lookup_restriction) {
-			ret = -ENOENT;
-			goto error;
-		}
-
-		restrict_link = restrict_type->lookup_restriction(restriction);
-	}
-
-	if (IS_ERR(restrict_link)) {
-		ret = PTR_ERR(restrict_link);
-		goto error;
-	}
+	if (IS_ERR(restrict_link))
+		return PTR_ERR(restrict_link);
 
 	down_write(&keyring->sem);
 	down_write(&keyring_serialise_restrict_sem);
@@ -1093,9 +1056,50 @@ int keyring_restrict(key_ref_t keyring_ref, const char *type,
 		kfree(restrict_link);
 	}
 
-error:
-	if (restrict_type)
+	return ret;
+}
+
+/**
+ * keyring_restrict - Look up and apply a restriction to a keyring
+ * @keyring_ref: The keyring to be restricted
+ * @type: The key type that will provide the restriction checker.
+ * @restriction: The restriction options to apply to the keyring
+ *
+ * Look up a keyring and apply a restriction to it.  The restriction is managed
+ * by the specific key type, but can be configured by the options specified in
+ * the restriction string.
+ */
+int keyring_restrict(key_ref_t keyring_ref, const char *type,
+		     const char *restriction)
+{
+	struct key *keyring;
+	struct key_type *restrict_type;
+	struct key_restriction *restrict_link;
+	int ret;
+
+	keyring = key_ref_to_ptr(keyring_ref);
+	key_check(keyring);
+
+	if (keyring->type != &key_type_keyring)
+		return -ENOTDIR;
+
+	if (!type) {
+		restrict_link = keyring_restriction_alloc(restrict_link_reject);
+		return __keyring_restrict(keyring, restrict_link);
+	}
+
+	restrict_type = key_type_lookup(type);
+	if (IS_ERR(restrict_type))
+		return PTR_ERR(restrict_type);
+
+	if (!restrict_type->lookup_restriction) {
 		key_type_put(restrict_type);
+		return -ENOENT;
+	}
+
+	restrict_link = restrict_type->lookup_restriction(restriction);
+	ret = __keyring_restrict(keyring, restrict_link);
+	key_type_put(restrict_type);
 
 	return ret;
 }

@@ -40,6 +40,7 @@ extern phys_addr_t arm_dma_limit;
 extern raw_spinlock_t  dma_spin_lock;
 
 static inline unsigned long claim_dma_lock(void)
+	__acquires(&dma_spin_lock)
 {
 	unsigned long flags;
 	raw_spin_lock_irqsave(&dma_spin_lock, flags);
@@ -47,6 +48,7 @@ static inline unsigned long claim_dma_lock(void)
 }
 
 static inline void release_dma_lock(unsigned long flags)
+	__releases(&dma_spin_lock)
 {
 	raw_spin_unlock_irqrestore(&dma_spin_lock, flags);
 }

@@ -132,6 +132,8 @@ More Memory Management Functions
 .. kernel-doc:: mm/hugetlb.c
 .. kernel-doc:: mm/folio.c
 .. kernel-doc:: mm/memcontrol.c
+.. kernel-doc:: include/linux/memcontrol.h
+   :identifiers: folio_lruvec_lock folio_lruvec_lock_irq folio_lruvec_lock_irqsave
 .. #kernel-doc:: mm/memory-tiers.c (build warnings)
 .. kernel-doc:: mm/shmem.c
 .. kernel-doc:: mm/migrate_device.c

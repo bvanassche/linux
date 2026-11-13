@@ -135,6 +135,7 @@ static inline struct dma_chan *get_dma_chan(unsigned int dmanr)
 }
 
 static inline unsigned long claim_dma_lock(void)
+	__acquires(&au1000_dma_spin_lock)
 {
 	unsigned long flags;
 
@@ -143,6 +144,7 @@ static inline unsigned long claim_dma_lock(void)
 }
 
 static inline void release_dma_lock(unsigned long flags)
+	__releases(&au1000_dma_spin_lock)
 {
 	spin_unlock_irqrestore(&au1000_dma_spin_lock, flags);
 }

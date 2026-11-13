@@ -330,6 +330,8 @@ struct vmbus_msginfo {
 extern struct vmbus_connection vmbus_connection;
 
 int vmbus_negotiate_version(struct vmbus_channel_msginfo *msginfo, u32 version);
+int vmbus_send_modifychannel(struct vmbus_channel *channel, u32 target_vp);
+int vmbus_channel_set_cpu(struct vmbus_channel *channel, u32 target_cpu);
 
 static inline void vmbus_send_interrupt(u32 relid)
 {

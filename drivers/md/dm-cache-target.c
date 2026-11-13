@@ -1026,6 +1026,7 @@ static void calc_discard_block_range(struct cache *cache, struct bio *bio,
 /*----------------------------------------------------------------*/
 
 static void prevent_background_work(struct cache *cache)
+	__context_unsafe(/* wait_event_lock_irq() drops and reacquires lock */)
 {
 	spin_lock_irq(&cache->background_work_lock);
 	cache->background_work_allowed = false;

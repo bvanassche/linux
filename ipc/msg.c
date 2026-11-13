@@ -402,6 +402,7 @@ copy_msqid_from_user(struct msqid64_ds *out, void __user *buf, int version)
  */
 static int msgctl_down(struct ipc_namespace *ns, int msqid, int cmd,
 			struct ipc64_perm *perm, int msg_qbytes)
+	__context_unsafe(/* conditional locking */)
 {
 	struct kern_ipc_perm *ipcp;
 	struct msg_queue *msq;

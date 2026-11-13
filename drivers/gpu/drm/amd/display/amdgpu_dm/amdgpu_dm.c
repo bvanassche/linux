@@ -1613,6 +1613,7 @@ STATIC_IFN_KUNIT void dm_destroy_cached_state(struct amdgpu_device *adev)
 EXPORT_IF_KUNIT(dm_destroy_cached_state);
 
 static int dm_suspend(struct amdgpu_ip_block *ip_block)
+	__context_unsafe(/* conditional locking */)
 {
 	struct amdgpu_device *adev = ip_block->adev;
 	struct amdgpu_display_manager *dm = &adev->dm;
@@ -1908,7 +1909,9 @@ static int dm_resume(struct amdgpu_ip_block *ip_block)
 
 	if (dm->dc->caps.ips_support) {
 		if (!amdgpu_in_reset(adev))
-			mutex_lock(&dm->dc_lock);
+			/* In GPU reset, dm_suspend() already holds dc_lock. */
+			context_unsafe(mutex_lock(&dm->dc_lock);
+				       __release(&dm->dc_lock));
 
 		/* Need to set POWER_STATE_D0 first or it will not execute
 		 * idle_power_optimizations command to DMUB.
@@ -1917,7 +1920,8 @@ static int dm_resume(struct amdgpu_ip_block *ip_block)
 		dc_dmub_srv_apply_idle_power_optimizations(dm->dc, false);
 
 		if (!amdgpu_in_reset(adev))
-			mutex_unlock(&dm->dc_lock);
+			/* Balances conditional mutex_lock() above. */
+			context_unsafe(mutex_unlock(&dm->dc_lock));
 	}
 
 	if (amdgpu_in_reset(adev)) {
@@ -1945,7 +1949,8 @@ static int dm_resume(struct amdgpu_ip_block *ip_block)
 			drm_err(adev_to_drm(adev), "DMUB interface failed to initialize: status=%d\n", r);
 			dc_state_release(dm->cached_dc_state);
 			dm->cached_dc_state = NULL;
-			mutex_unlock(&dm->dc_lock);
+			/* Acquired in dm_suspend() across GPU reset. */
+			context_unsafe(mutex_unlock(&dm->dc_lock));
 			return r;
 		}
 
@@ -1983,7 +1988,8 @@ static int dm_resume(struct amdgpu_ip_block *ip_block)
 
 		amdgpu_dm_irq_resume_late(adev);
 
-		mutex_unlock(&dm->dc_lock);
+		/* Acquired in dm_suspend() across GPU reset. */
+		context_unsafe(mutex_unlock(&dm->dc_lock));
 
 		/* set the backlight after a reset */
 		for (i = 0; i < dm->num_of_edps; i++) {

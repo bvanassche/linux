@@ -197,8 +197,13 @@ void adc5_gen3_update_dig_param(struct adc5_channel_common_prop *prop,
 int adc5_gen3_status_clear(struct adc5_device_data *adc,
 			   int sdam_index, u16 offset, u8 *val, int len);
 
-void adc5_gen3_mutex_lock(struct device *dev);
-void adc5_gen3_mutex_unlock(struct device *dev);
+context_lock_struct(qcom_adc5_gen3_lock);
+#define __adc5_gen3_lock(dev) ((struct qcom_adc5_gen3_lock *)(dev))
+
+void adc5_gen3_mutex_lock(struct device *dev)
+	__acquires(__adc5_gen3_lock(dev));
+void adc5_gen3_mutex_unlock(struct device *dev)
+	__releases(__adc5_gen3_lock(dev));
 int adc5_gen3_get_scaled_reading(struct device *dev,
 				 struct adc5_channel_common_prop *common_props,
 				 int *val);

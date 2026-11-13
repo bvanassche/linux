@@ -321,11 +321,13 @@ static inline void wiimote_cmd_abort(struct wiimote_data *wdata)
 }
 
 static inline int wiimote_cmd_acquire(struct wiimote_data *wdata)
+	__cond_acquires(0, &wdata->state.sync)
 {
 	return mutex_lock_interruptible(&wdata->state.sync) < 0 ? -ERESTARTSYS : 0;
 }
 
 static inline void wiimote_cmd_acquire_noint(struct wiimote_data *wdata)
+	__acquires(&wdata->state.sync)
 {
 	mutex_lock(&wdata->state.sync);
 }
@@ -340,6 +342,7 @@ static inline void wiimote_cmd_set(struct wiimote_data *wdata, int cmd,
 }
 
 static inline void wiimote_cmd_release(struct wiimote_data *wdata)
+	__releases(&wdata->state.sync)
 {
 	mutex_unlock(&wdata->state.sync);
 }

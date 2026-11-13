@@ -942,6 +942,7 @@ queue_message(struct vchiq_state *state, struct vchiq_service *service,
 	      ssize_t (*copy_callback)(void *context, void *dest,
 				       size_t offset, size_t maxsize),
 	      void *context, size_t size, int flags)
+	__context_unsafe(/* conditional locking */)
 {
 	struct vchiq_shared_state *local;
 	struct vchiq_service_quota *quota = NULL;
@@ -1173,6 +1174,7 @@ queue_message_sync(struct vchiq_state *state, struct vchiq_service *service,
 		   ssize_t (*copy_callback)(void *context, void *dest,
 					    size_t offset, size_t maxsize),
 		   void *context, int size)
+	__context_unsafe(/* conditional locking */)
 {
 	struct vchiq_shared_state *local;
 	struct vchiq_header *header;
@@ -2168,8 +2170,8 @@ parse_message(struct vchiq_state *state, struct vchiq_header *header)
 	case VCHIQ_MSG_RESUME:
 		dev_dbg(state->dev, "core: %d: prs RESUME@%p,%x\n",
 			state->id, header, size);
-		/* Release the slot mutex */
-		mutex_unlock(&state->slot_mutex);
+		/* Release slot_mutex acquired when the earlier PAUSE was handled. */
+		context_unsafe(mutex_unlock(&state->slot_mutex));
 		vchiq_set_conn_state(state, VCHIQ_CONNSTATE_CONNECTED);
 		break;
 
@@ -3158,6 +3160,7 @@ unlock_error_exit:
 /* Called by the slot handler */
 int
 vchiq_close_service_internal(struct vchiq_service *service, int close_recvd)
+	__context_unsafe(/* conditional locking */)
 {
 	struct vchiq_state *state = service->state;
 	int status = 0;

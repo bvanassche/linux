@@ -430,7 +430,8 @@ static int ext4_mb_scan_group(struct ext4_allocation_context *ac,
 
 static int ext4_try_to_trim_range(struct super_block *sb,
 		struct ext4_buddy *e4b, ext4_grpblk_t start,
-		ext4_grpblk_t max, ext4_grpblk_t minblocks);
+		ext4_grpblk_t max, ext4_grpblk_t minblocks)
+	__must_hold(ext4_group_lock_ptr(sb, e4b->bd_group));
 
 /*
  * The algorithm using this percpu seq counter goes below:
@@ -1309,6 +1310,7 @@ void ext4_mb_generate_buddy(struct super_block *sb,
 	grp->bb_fragments = fragments;
 
 	if (free != grp->bb_free) {
+		lockdep_assert_held(ext4_group_lock_ptr(sb, group));
 		ext4_grp_locked_error(sb, group, 0, 0,
 				      "block bitmap and bg descriptor "
 				      "inconsistent: %u vs %u free clusters",
@@ -2008,6 +2010,7 @@ static void mb_free_blocks(struct inode *inode, struct ext4_buddy *e4b,
 		return;
 	BUG_ON(last >= (sb->s_blocksize << 3));
 	assert_spin_locked(ext4_group_lock_ptr(sb, e4b->bd_group));
+	lockdep_assert_held(ext4_group_lock_ptr(sb, e4b->bd_group));
 	/* Don't bother if the block group is corrupt. */
 	if (unlikely(EXT4_MB_GRP_BBITMAP_CORRUPT(e4b->bd_info)))
 		return;
@@ -2090,6 +2093,7 @@ static int mb_find_extent(struct ext4_buddy *e4b, int block,
 	void *buddy;
 
 	assert_spin_locked(ext4_group_lock_ptr(e4b->bd_sb, e4b->bd_group));
+	lockdep_assert_held(ext4_group_lock_ptr(e4b->bd_sb, e4b->bd_group));
 	BUG_ON(ex == NULL);
 
 	buddy = mb_find_buddy(e4b, 0, &max);
@@ -2509,6 +2513,7 @@ void ext4_mb_simple_scan_group(struct ext4_allocation_context *ac,
 	int max;
 
 	BUG_ON(ac->ac_2order <= 0);
+	lockdep_assert_held(ext4_group_lock_ptr(sb, e4b->bd_group));
 	for (i = ac->ac_2order; i < MB_NUM_ORDERS(sb); i++) {
 		if (grp->bb_counters[i] == 0)
 			continue;
@@ -2561,6 +2566,7 @@ void ext4_mb_complex_scan_group(struct ext4_allocation_context *ac,
 	int i, j, freelen;
 	int free;
 
+	lockdep_assert_held(ext4_group_lock_ptr(sb, e4b->bd_group));
 	free = e4b->bd_info->bb_free;
 	if (WARN_ON(free <= 0))
 		return;
@@ -3677,6 +3683,8 @@ static void ext4_discard_work(struct work_struct *work)
 			}
 
 			ext4_lock_group(sb, grp);
+			lockdep_assert_held(
+				ext4_group_lock_ptr(sb, e4b.bd_group));
 			ext4_try_to_trim_range(sb, &e4b, fd->efd_start_cluster,
 						fd->efd_start_cluster + fd->efd_count - 1, 1);
 			ext4_unlock_group(sb, grp);
@@ -5461,6 +5469,7 @@ ext4_mb_release_inode_pa(struct ext4_buddy *e4b, struct buffer_head *bitmap_bh,
 			 pa, (unsigned long) pa->pa_lstart,
 			 (unsigned long) pa->pa_pstart,
 			 pa->pa_len);
+		lockdep_assert_held(ext4_group_lock_ptr(sb, group));
 		ext4_grp_locked_error(sb, group, 0, 0, "free %u, pa_free %u",
 					free, pa->pa_free);
 		/*
@@ -5834,6 +5843,7 @@ static inline void ext4_mb_show_ac(struct ext4_allocation_context *ac)
  * One can tune this size via /sys/fs/ext4/<partition>/mb_stream_req
  */
 static void ext4_mb_group_or_file(struct ext4_allocation_context *ac)
+	__context_unsafe(/* conditional locking */)
 {
 	struct ext4_sb_info *sbi = EXT4_SB(ac->ac_sb);
 	int bsbits = ac->ac_sb->s_blocksize_bits;
@@ -6070,6 +6080,7 @@ static void ext4_mb_add_n_trim(struct ext4_allocation_context *ac)
  * release all resource we used in allocation
  */
 static void ext4_mb_release_context(struct ext4_allocation_context *ac)
+	__context_unsafe(/* releases lg_mutex held by caller */)
 {
 	struct ext4_sb_info *sbi = EXT4_SB(ac->ac_sb);
 	struct ext4_prealloc_space *pa = ac->ac_pa;
@@ -6455,6 +6466,7 @@ ext4_mb_free_metadata(handle_t *handle, struct ext4_buddy *e4b,
 	BUG_ON(!ext4_handle_valid(handle));
 	BUG_ON(e4b->bd_bitmap_folio == NULL);
 	BUG_ON(e4b->bd_buddy_folio == NULL);
+	lockdep_assert_held(ext4_group_lock_ptr(sb, group));
 
 	new_node = &new_entry->efd_node;
 	cluster = new_entry->efd_start_cluster;
@@ -6879,8 +6891,7 @@ error_out:
  */
 static int ext4_trim_extent(struct super_block *sb,
 		int start, int count, struct ext4_buddy *e4b)
-__releases(bitlock)
-__acquires(bitlock)
+	__must_hold(ext4_group_lock_ptr(sb, e4b->bd_group))
 {
 	struct ext4_free_extent ex;
 	ext4_group_t group = e4b->bd_group;
@@ -6929,8 +6940,7 @@ static bool ext4_trim_interrupted(void)
 static int ext4_try_to_trim_range(struct super_block *sb,
 		struct ext4_buddy *e4b, ext4_grpblk_t start,
 		ext4_grpblk_t max, ext4_grpblk_t minblocks)
-__acquires(ext4_group_lock_ptr(sb, e4b->bd_group))
-__releases(ext4_group_lock_ptr(sb, e4b->bd_group))
+	__must_hold(ext4_group_lock_ptr(sb, e4b->bd_group))
 {
 	ext4_grpblk_t next, count, free_count, last, origin_start;
 	bool set_trimmed = false;
@@ -7003,6 +7013,7 @@ static ext4_grpblk_t
 ext4_trim_all_free(struct super_block *sb, ext4_group_t group,
 		   ext4_grpblk_t start, ext4_grpblk_t max,
 		   ext4_grpblk_t minblocks)
+	__must_not_hold(ext4_group_lock_ptr(sb, group))
 {
 	struct ext4_buddy e4b;
 	int ret;
@@ -7017,6 +7028,7 @@ ext4_trim_all_free(struct super_block *sb, ext4_group_t group,
 	}
 
 	ext4_lock_group(sb, group);
+	lockdep_assert_held(ext4_group_lock_ptr(sb, e4b.bd_group));
 
 	if (!EXT4_MB_GRP_WAS_TRIMMED(e4b.bd_info) ||
 	    minblocks < EXT4_SB(sb)->s_last_trim_minblks)

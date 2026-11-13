@@ -98,8 +98,13 @@ void intel_tc_port_set_fia_lane_count(struct intel_digital_port *dig_port,
 void intel_tc_port_init_mode(struct intel_digital_port *dig_port);
 void intel_tc_port_sanitize_mode(struct intel_digital_port *dig_port,
 				 const struct intel_crtc_state *crtc_state);
-void intel_tc_port_lock(struct intel_digital_port *dig_port);
-void intel_tc_port_unlock(struct intel_digital_port *dig_port);
+context_lock_struct(intel_tc_port_lock);
+#define __intel_tc_port_ctx_lock(dig_port) ((struct intel_tc_port_lock *)(dig_port))
+
+void intel_tc_port_lock(struct intel_digital_port *dig_port)
+	__acquires(__intel_tc_port_ctx_lock(dig_port));
+void intel_tc_port_unlock(struct intel_digital_port *dig_port)
+	__releases(__intel_tc_port_ctx_lock(dig_port));
 void intel_tc_port_suspend(struct intel_digital_port *dig_port);
 void intel_tc_port_get_link(struct intel_digital_port *dig_port,
 			    int required_lanes);

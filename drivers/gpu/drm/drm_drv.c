@@ -451,6 +451,7 @@ EXPORT_SYMBOL(drm_put_dev);
  * True if it is OK to enter the section, false otherwise.
  */
 bool drm_dev_enter(struct drm_device *dev, int *idx)
+	__cond_acquires_shared(true, drm_unplug)
 {
 	*idx = srcu_read_lock(&drm_unplug_srcu);
 
@@ -459,6 +460,8 @@ bool drm_dev_enter(struct drm_device *dev, int *idx)
 		return false;
 	}
 
+	__release_shared(&drm_unplug_srcu);
+	__acquire_shared(drm_unplug);
 	return true;
 }
 EXPORT_SYMBOL(drm_dev_enter);
@@ -471,8 +474,11 @@ EXPORT_SYMBOL(drm_dev_enter);
  * the device has been unplugged.
  */
 void drm_dev_exit(int idx)
+	__releases_shared(drm_unplug)
 {
+	__acquire_shared(&drm_unplug_srcu);
 	srcu_read_unlock(&drm_unplug_srcu, idx);
+	__release_shared(drm_unplug);
 }
 EXPORT_SYMBOL(drm_dev_exit);
 
@@ -1076,6 +1082,7 @@ static void remove_compat_control_link(struct drm_device *dev)
  * 0 on success, negative error code on failure.
  */
 int drm_dev_register(struct drm_device *dev, unsigned long flags)
+	__context_unsafe(/* conditional locking */)
 {
 	const struct drm_driver *driver = dev->driver;
 	int ret;

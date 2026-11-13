@@ -822,18 +822,24 @@ int hwmon_notify_event(struct device *dev, enum hwmon_sensor_types type,
 EXPORT_SYMBOL_GPL(hwmon_notify_event);
 
 void hwmon_lock(struct device *dev)
+	__acquires(__hwmon_dev_lock(dev))
 {
 	struct hwmon_device *hwdev = to_hwmon_device(dev);
 
 	mutex_lock(&hwdev->lock);
+	__release(&hwdev->lock);
+	__acquire(__hwmon_dev_lock(dev));
 }
 EXPORT_SYMBOL_GPL(hwmon_lock);
 
 void hwmon_unlock(struct device *dev)
+	__releases(__hwmon_dev_lock(dev))
 {
 	struct hwmon_device *hwdev = to_hwmon_device(dev);
 
+	__acquire(&hwdev->lock);
 	mutex_unlock(&hwdev->lock);
+	__release(__hwmon_dev_lock(dev));
 }
 EXPORT_SYMBOL_GPL(hwmon_unlock);
 

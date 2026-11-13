@@ -374,6 +374,7 @@ out:
 /* Allocation */
 
 long bch_bucket_alloc(struct cache *ca, unsigned int reserve, bool wait)
+	__must_hold(&ca->set->bucket_lock)
 {
 	DEFINE_WAIT(w);
 	struct bucket *b;
@@ -475,20 +476,22 @@ void bch_bucket_free(struct cache_set *c, struct bkey *k)
 
 int __bch_bucket_alloc_set(struct cache_set *c, unsigned int reserve,
 			   struct bkey *k, bool wait)
+	__must_hold(&c->bucket_lock)
 {
 	struct cache *ca;
 	long b;
+
+	lockdep_assert_held(&c->bucket_lock);
 
 	/* No allocation if CACHE_SET_IO_DISABLE bit is set */
 	if (unlikely(test_bit(CACHE_SET_IO_DISABLE, &c->flags)))
 		return -1;
 
-	lockdep_assert_held(&c->bucket_lock);
-
 	bkey_init(k);
 
 	ca = c->cache;
-	b = bch_bucket_alloc(ca, reserve, wait);
+	/* ca->set == c; bucket_lock is held by caller. */
+	b = context_unsafe(bch_bucket_alloc(ca, reserve, wait));
 	if (b < 0)
 		return -1;
 

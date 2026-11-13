@@ -10,8 +10,10 @@
 #include <linux/mutex.h>
 
 struct drm_device;
+#include <linux/limits.h>
+
 struct drm_pagemap;
-struct drm_pagemap_cache;
+context_lock_struct(drm_pagemap_cache);
 struct drm_pagemap_owner;
 struct drm_pagemap_shrinker;
 
@@ -57,9 +59,11 @@ struct drm_pagemap_owner_list {
 
 void drm_pagemap_shrinker_add(struct drm_pagemap *dpagemap);
 
-int drm_pagemap_cache_lock_lookup(struct drm_pagemap_cache *cache);
+int drm_pagemap_cache_lock_lookup(struct drm_pagemap_cache *cache)
+	__cond_acquires_range(0, INT_MAX, cache);
 
-void drm_pagemap_cache_unlock_lookup(struct drm_pagemap_cache *cache);
+void drm_pagemap_cache_unlock_lookup(struct drm_pagemap_cache *cache)
+	__releases(cache);
 
 struct drm_pagemap_shrinker *drm_pagemap_shrinker_create_devm(struct drm_device *drm);
 

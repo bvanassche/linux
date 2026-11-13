@@ -286,7 +286,8 @@ extern void d_tmpfile(struct file *, struct inode *);
 
 extern struct dentry *d_find_alias(struct inode *);
 extern void d_prune_aliases(struct inode *);
-extern bool __move_to_shrink_list(struct dentry *, struct list_head *);
+extern bool __move_to_shrink_list(struct dentry *dentry, struct list_head *list)
+	__must_hold(&dentry->d_lock);
 extern void shrink_dentry_list(struct list_head *);
 
 extern struct dentry *d_find_alias_rcu(struct inode *);

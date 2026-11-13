@@ -1900,6 +1900,7 @@ static ssize_t tun_get_user(struct tun_struct *tun, struct tun_file *tfile,
 
 		if (frags) {
 			mutex_lock(&tfile->napi_mutex);
+			__release(&tfile->napi_mutex);
 			skb = tun_napi_alloc_frags(tfile, copylen, from);
 			/* tun_napi_alloc_frags() enforces a layout for the skb.
 			 * If zerocopy is enabled, then this layout will be
@@ -2044,6 +2045,7 @@ static ssize_t tun_get_user(struct tun_struct *tun, struct tun_file *tfile,
 napi_busy:
 			napi_free_frags(&tfile->napi);
 			rcu_read_unlock();
+			__acquire(&tfile->napi_mutex);
 			mutex_unlock(&tfile->napi_mutex);
 			return err;
 		}
@@ -2057,6 +2059,7 @@ napi_busy:
 			err = -EBUSY;
 			goto napi_busy;
 		}
+		__acquire(&tfile->napi_mutex);
 		mutex_unlock(&tfile->napi_mutex);
 	} else if (tfile->napi_enabled) {
 		struct sk_buff_head *queue = &tfile->sk.sk_write_queue;
@@ -2120,6 +2123,7 @@ free_skb:
 unlock_frags:
 	if (frags) {
 		tfile->napi.skb = NULL;
+		__acquire(&tfile->napi_mutex);
 		mutex_unlock(&tfile->napi_mutex);
 	}
 

@@ -6522,9 +6522,12 @@ void rtw89_core_csa_beacon_work(struct wiphy *wiphy, struct wiphy_work *work)
 
 struct rtw89_wait_response *
 rtw89_wait_for_cond_prep(struct rtw89_wait_info *wait, unsigned int cond)
+	__acquires(wait)
 {
 	struct rtw89_wait_response *prep;
 	unsigned int cur;
+
+	__acquire(wait);
 
 	/* use -EPERM _iff_ telling eval side not to make any changes */
 
@@ -6545,8 +6548,11 @@ rtw89_wait_for_cond_prep(struct rtw89_wait_info *wait, unsigned int cond)
 
 int rtw89_wait_for_cond_eval(struct rtw89_wait_info *wait,
 			     struct rtw89_wait_response *prep, int err)
+	__releases(wait)
 {
 	unsigned long time_left;
+
+	__release(wait);
 
 	if (IS_ERR(prep)) {
 		err = err ?: PTR_ERR(prep);

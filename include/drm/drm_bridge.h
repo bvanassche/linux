@@ -1232,8 +1232,12 @@ drm_priv_to_bridge(struct drm_private_obj *priv)
 	return container_of(priv, struct drm_bridge, base);
 }
 
-bool drm_bridge_enter(struct drm_bridge *bridge, int *idx);
-void drm_bridge_exit(int idx);
+token_context_lock(drm_bridge_unplug_lock, __reentrant_ctx_lock);
+
+bool drm_bridge_enter(struct drm_bridge *bridge, int *idx)
+	__cond_acquires_shared(true, drm_bridge_unplug_lock);
+void drm_bridge_exit(int idx)
+	__releases_shared(drm_bridge_unplug_lock);
 void drm_bridge_unplug(struct drm_bridge *bridge);
 
 struct drm_bridge *drm_bridge_get(struct drm_bridge *bridge);

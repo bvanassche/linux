@@ -129,6 +129,7 @@ int __ext4_check_dir_entry(const char *function, unsigned int line,
 EXPORT_SYMBOL_FOR_EXT4_TEST(__ext4_check_dir_entry);
 
 static int ext4_readdir(struct file *file, struct dir_context *ctx)
+	__must_hold_shared(&file_inode(file)->i_rwsem)
 {
 	unsigned int offset;
 	int i;

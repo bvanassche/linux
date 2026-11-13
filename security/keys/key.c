@@ -508,6 +508,7 @@ int key_instantiate_and_link(struct key *key,
 			     size_t datalen,
 			     struct key *keyring,
 			     struct key *authkey)
+	__context_unsafe(/* conditional locking */)
 {
 	struct key_preparsed_payload prep;
 	struct assoc_array_edit *edit = NULL;
@@ -608,6 +609,7 @@ int key_reject_and_link(struct key *key,
 			unsigned error,
 			struct key *keyring,
 			struct key *authkey)
+	__context_unsafe(/* conditional locking */)
 {
 	struct assoc_array_edit *edit = NULL;
 	int ret, awaken, link_ret = 0, srcu_idx;
@@ -795,6 +797,7 @@ EXPORT_SYMBOL(key_lookup);
  * available -ENOKEY is returned instead.
  */
 struct key_type *key_type_lookup(const char *type)
+	__cond_acquires_shared_err_ptr(key_types_lock)
 {
 	struct key_type *ktype;
 
@@ -803,9 +806,12 @@ struct key_type *key_type_lookup(const char *type)
 	/* look up the key type to see if it's one of the registered kernel
 	 * types */
 	list_for_each_entry(ktype, &key_types_list, link) {
-		if (strcmp(ktype->name, type) == 0)
+		if (strcmp(ktype->name, type) == 0) {
+			__release_shared(&key_types_sem);
+			__acquire_shared(key_types_lock);
 			/* ktype is a valid list entry, not an ERR_PTR */
 			context_unsafe(return ktype);
+		}
 	}
 
 	up_read(&key_types_sem);
@@ -831,8 +837,11 @@ EXPORT_SYMBOL_GPL(key_set_timeout);
  * Unlock a key type locked by key_type_lookup().
  */
 void key_type_put(struct key_type *ktype)
+	__releases_shared(key_types_lock)
 {
+	__acquire_shared(&key_types_sem);
 	up_read(&key_types_sem);
+	__release_shared(key_types_lock);
 }
 
 /*

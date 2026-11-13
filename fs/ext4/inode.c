@@ -5323,6 +5323,7 @@ truncate_pagecache:
 EXPORT_SYMBOL_FOR_EXT4_TEST(ext4_truncate_page_cache_block_range);
 
 static void ext4_wait_dax_page(struct inode *inode)
+	__must_hold(&inode->i_mapping->invalidate_lock)
 {
 	filemap_invalidate_unlock(inode->i_mapping);
 	schedule();

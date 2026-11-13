@@ -17,8 +17,13 @@ enum intel_sbi_destination {
 
 void intel_sbi_init(struct intel_display *display);
 void intel_sbi_fini(struct intel_display *display);
-void intel_sbi_lock(struct intel_display *display);
-void intel_sbi_unlock(struct intel_display *display);
+context_lock_struct(intel_sbi_lock);
+#define __intel_sbi_lock(display) ((struct intel_sbi_lock *)(display))
+
+void intel_sbi_lock(struct intel_display *display)
+	__acquires(__intel_sbi_lock(display));
+void intel_sbi_unlock(struct intel_display *display)
+	__releases(__intel_sbi_lock(display));
 u32 intel_sbi_read(struct intel_display *display, u16 reg,
 		   enum intel_sbi_destination destination);
 void intel_sbi_write(struct intel_display *display, u16 reg, u32 value,

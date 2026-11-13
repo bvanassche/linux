@@ -18,6 +18,8 @@ struct iwl_notif_wait_data {
 
 #define MAX_NOTIF_CMDS	5
 
+context_lock_struct(iwl_notification_wait);
+
 /**
  * struct iwl_notification_wait - notification wait entry
  * @list: list head for global list
@@ -77,21 +79,22 @@ iwl_notification_wait_notify(struct iwl_notif_wait_data *notif_data,
 }
 
 /* user functions */
-void __acquires(wait_entry)
-iwl_init_notification_wait(struct iwl_notif_wait_data *notif_data,
-			   struct iwl_notification_wait *wait_entry,
-			   const u16 *cmds, int n_cmds,
-			   bool (*fn)(struct iwl_notif_wait_data *notif_data,
-				      struct iwl_rx_packet *pkt, void *data),
-			   void *fn_data);
+void iwl_init_notification_wait(struct iwl_notif_wait_data *notif_data,
+				struct iwl_notification_wait *wait_entry,
+				const u16 *cmds, int n_cmds,
+				bool (*fn)(struct iwl_notif_wait_data *notif_data,
+					   struct iwl_rx_packet *pkt, void *data),
+				void *fn_data)
+	__acquires(wait_entry);
 
-int __must_check __releases(wait_entry)
-iwl_wait_notification(struct iwl_notif_wait_data *notif_data,
-		      struct iwl_notification_wait *wait_entry,
-		      unsigned long timeout);
+__must_check
+int iwl_wait_notification(struct iwl_notif_wait_data *notif_data,
+			  struct iwl_notification_wait *wait_entry,
+			  unsigned long timeout)
+	__releases(wait_entry);
 
-void __releases(wait_entry)
-iwl_remove_notification(struct iwl_notif_wait_data *notif_data,
-			struct iwl_notification_wait *wait_entry);
+void iwl_remove_notification(struct iwl_notif_wait_data *notif_data,
+			     struct iwl_notification_wait *wait_entry)
+	__releases(wait_entry);
 
 #endif /* __iwl_notif_wait_h__ */

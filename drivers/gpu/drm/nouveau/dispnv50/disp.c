@@ -2189,8 +2189,10 @@ nv50_disp_atomic_commit_tail(struct drm_atomic_commit *state)
 	drm_atomic_helper_update_legacy_modeset_state(dev, state);
 	drm_atomic_helper_calc_timestamping_constants(state);
 
-	if (atom->lock_core)
+	if (atom->lock_core) {
 		mutex_lock(&disp->mutex);
+		__release(&disp->mutex);
+	}
 
 	/* Disable head(s). */
 	for_each_oldnew_crtc_in_state(state, crtc, old_crtc_state, new_crtc_state, i) {
@@ -2367,8 +2369,10 @@ nv50_disp_atomic_commit_tail(struct drm_atomic_commit *state)
 			disp->core->func->update(disp->core, interlock, false);
 	}
 
-	if (atom->lock_core)
+	if (atom->lock_core) {
+		__acquire(&disp->mutex);
 		mutex_unlock(&disp->mutex);
+	}
 
 	list_for_each_entry_safe(outp, outt, &atom->outp, head) {
 		list_del(&outp->head);
@@ -2764,6 +2768,7 @@ nv50_display_read_hw_or_state(struct drm_device *dev, struct nv50_disp *disp,
 /* Read back the currently programmed display state */
 static void
 nv50_display_read_hw_state(struct nouveau_drm *drm)
+	__context_unsafe(/* DRM_MODESET_LOCK */)
 {
 	struct drm_device *dev = drm->dev;
 	struct drm_encoder *encoder;

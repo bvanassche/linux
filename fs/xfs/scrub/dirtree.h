@@ -158,7 +158,8 @@ struct xchk_dirtree {
 
 bool xchk_dirtree_parentless(const struct xchk_dirtree *dl);
 
-int xchk_dirtree_find_paths_to_root(struct xchk_dirtree *dl);
+int xchk_dirtree_find_paths_to_root(struct xchk_dirtree *dl)
+	__must_hold(&dl->lock);
 int xchk_dirpath_append(struct xchk_dirtree *dl, struct xfs_inode *ip,
 		struct xchk_dirpath *path, const struct xfs_name *name,
 		const struct xfs_parent_rec *pptr);

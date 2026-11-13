@@ -1270,10 +1270,9 @@ got:
 				err = -EFSCORRUPTED;
 				goto out;
 			}
-			down_read(&grp->alloc_sem); /*
-						     * protect vs itable
-						     * lazyinit
-						     */
+			/* protect vs itable lazyinit; released under same guard below */
+			context_unsafe(down_read(&grp->alloc_sem);
+				       __release_shared(&grp->alloc_sem));
 		}
 		ext4_lock_group(sb, group); /* while we modify the bg desc */
 		free = EXT4_INODES_PER_GROUP(sb) -
@@ -1291,7 +1290,8 @@ got:
 			ext4_itable_unused_set(sb, gdp,
 					(EXT4_INODES_PER_GROUP(sb) - ino));
 		if (!(sbi->s_mount_state & EXT4_FC_REPLAY))
-			up_read(&grp->alloc_sem);
+			/* balances conditional down_read() above */
+			context_unsafe(up_read(&grp->alloc_sem));
 	} else {
 		ext4_lock_group(sb, group);
 	}

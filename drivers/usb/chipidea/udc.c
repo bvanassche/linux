@@ -906,8 +906,7 @@ static int _hardware_dequeue(struct ci_hw_ep *hwep, struct ci_hw_req *hwreq)
  * Caller must hold lock
  */
 static int _ep_nuke(struct ci_hw_ep *hwep)
-__releases(hwep->lock)
-__acquires(hwep->lock)
+	__must_hold(hwep->lock)
 {
 	struct td_node *node, *tmpnode;
 	if (hwep == NULL)
@@ -1098,6 +1097,7 @@ static void isr_get_status_complete(struct usb_ep *ep, struct usb_request *req)
  */
 static int _ep_queue(struct usb_ep *ep, struct usb_request *req,
 		    gfp_t __maybe_unused gfp_flags)
+	__must_hold(container_of(ep, struct ci_hw_ep, ep)->lock)
 {
 	struct ci_hw_ep  *hwep  = container_of(ep,  struct ci_hw_ep, ep);
 	struct ci_hw_req *hwreq = container_of(req, struct ci_hw_req, req);
@@ -1112,7 +1112,8 @@ static int _ep_queue(struct usb_ep *ep, struct usb_request *req,
 			hwep = (ci->ep0_dir == RX) ?
 			       ci->ep0out : ci->ep0in;
 		if (!list_empty(&hwep->qh.queue)) {
-			_ep_nuke(hwep);
+			/* All endpoints share &ci->lock. */
+			context_unsafe(_ep_nuke(hwep));
 			dev_warn(hwep->ci->dev, "endpoint ctrl %X nuked\n",
 				 _usb_addr(hwep));
 		}
@@ -1159,8 +1160,7 @@ static int _ep_queue(struct usb_ep *ep, struct usb_request *req,
  */
 static int isr_get_status_response(struct ci_hdrc *ci,
 				   struct usb_ctrlrequest *setup)
-__releases(hwep->lock)
-__acquires(hwep->lock)
+	__must_hold(ci->ep0in->lock)
 {
 	struct ci_hw_ep *hwep = ci->ep0in;
 	struct usb_request *req = NULL;
@@ -1196,7 +1196,8 @@ __acquires(hwep->lock)
 	}
 	/* else do nothing; reserved for future use */
 
-	retval = _ep_queue(&hwep->ep, req, gfp_flags);
+	/* hwep == ci->ep0in; container_of(&hwep->ep, ...)->lock == ci->ep0in->lock. */
+	retval = context_unsafe(_ep_queue(&hwep->ep, req, gfp_flags));
 	if (retval)
 		goto err_free_buf;
 
@@ -1248,6 +1249,7 @@ isr_setup_status_complete(struct usb_ep *ep, struct usb_request *req)
  * This function returns an error code
  */
 static int isr_setup_status_phase(struct ci_hdrc *ci)
+	__must_hold(&ci->lock)
 {
 	struct ci_hw_ep *hwep;
 
@@ -1264,7 +1266,8 @@ static int isr_setup_status_phase(struct ci_hdrc *ci)
 	ci->status->context = ci;
 	ci->status->complete = isr_setup_status_complete;
 
-	return _ep_queue(&hwep->ep, ci->status, GFP_ATOMIC);
+	/* hwep->lock aliases &ci->lock held by caller. */
+	return context_unsafe(_ep_queue(&hwep->ep, ci->status, GFP_ATOMIC));
 }
 
 /**
@@ -1275,8 +1278,7 @@ static int isr_setup_status_phase(struct ci_hdrc *ci)
  * Caller must hold lock
  */
 static int isr_tr_complete_low(struct ci_hw_ep *hwep)
-__releases(hwep->lock)
-__acquires(hwep->lock)
+	__must_hold(hwep->lock)
 {
 	struct ci_hw_req *hwreq, *hwreqtemp;
 	struct ci_hw_ep *hweptemp = hwep;
@@ -1305,6 +1307,7 @@ __acquires(hwep->lock)
 }
 
 static int otg_a_alt_hnp_support(struct ci_hdrc *ci)
+	__must_hold(&ci->lock)
 {
 	dev_warn(&ci->gadget.dev,
 		"connect the device to an alternate port if you want HNP\n");
@@ -1318,20 +1321,18 @@ static int otg_a_alt_hnp_support(struct ci_hdrc *ci)
  * This function handles setup packet 
  */
 static void isr_setup_packet_handler(struct ci_hdrc *ci)
-__releases(ci->lock)
-__acquires(ci->lock)
+	__must_hold(&ci->lock)
 {
 	struct ci_hw_ep *hwep = &ci->ci_hw_ep[0];
 	struct usb_ctrlrequest req;
 	int type, num, dir, err = -EINVAL;
 	u8 tmode = 0;
 
-	/*
-	 * Flush data and handshake transactions of previous
-	 * setup packet.
-	 */
-	_ep_nuke(ci->ep0out);
-	_ep_nuke(ci->ep0in);
+	/* Flush data and handshake transactions of previous setup packet. */
+	/* ep0out->lock aliases &ci->lock */
+	context_unsafe(_ep_nuke(ci->ep0out));
+	/* ep0in->lock aliases &ci->lock */
+	context_unsafe(_ep_nuke(ci->ep0in));
 
 	/* read_setup_packet */
 	do {
@@ -1384,7 +1385,8 @@ __acquires(ci->lock)
 		if (le16_to_cpu(req.wLength) != 2 ||
 		    le16_to_cpu(req.wValue)  != 0)
 			break;
-		err = isr_get_status_response(ci, &req);
+		/* ci->ep0in->lock aliases &ci->lock held by caller. */
+		err = context_unsafe(isr_get_status_response(ci, &req));
 		break;
 	case USB_REQ_SET_ADDRESS:
 		if (type != (USB_DIR_OUT|USB_RECIP_DEVICE))
@@ -1488,8 +1490,7 @@ delegate:
  * This function handles traffic events
  */
 static void isr_tr_complete_handler(struct ci_hdrc *ci)
-__releases(ci->lock)
-__acquires(ci->lock)
+	__must_hold(&ci->lock)
 {
 	unsigned i;
 	int err;
@@ -1501,7 +1502,8 @@ __acquires(ci->lock)
 			continue;   /* not configured */
 
 		if (hw_test_and_clear_complete(ci, i)) {
-			err = isr_tr_complete_low(hwep);
+			/* hwep->lock aliases &ci->lock held by caller. */
+			err = context_unsafe(isr_tr_complete_low(hwep));
 			if (hwep->type == USB_ENDPOINT_XFER_CONTROL) {
 				if (err > 0)   /* needs status phase */
 					err = isr_setup_status_phase(ci);

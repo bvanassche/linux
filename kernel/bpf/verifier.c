@@ -24073,8 +24073,10 @@ int bpf_check(struct bpf_prog **prog, union bpf_attr *attr, bpfptr_t uattr,
 	bpf_get_btf_vmlinux();
 
 	/* Serialize verification of unprivileged programs. */
-	if (!is_priv)
+	if (!is_priv) {
 		mutex_lock(&bpf_verifier_lock);
+		__release(&bpf_verifier_lock);
+	}
 
 	len = env->insn_aux_data_len = env->prog->len;
 	env->insn_aux_data =
@@ -24367,8 +24369,10 @@ err_release_maps:
 	*prog = env->prog;
 
 	module_put(env->attach_btf_mod);
-	if (!is_priv)
+	if (!is_priv) {
+		__acquire(&bpf_verifier_lock);
 		mutex_unlock(&bpf_verifier_lock);
+	}
 	goto err_free_env;
 err_prep:
 	err = bpf_log_attr_finalize(attr_log, &env->log);

@@ -663,22 +663,26 @@ static int adc5_gen3_add_aux_tm_device(struct adc5_chip *adc, int id)
 }
 
 void adc5_gen3_mutex_lock(struct device *dev)
-	__acquires(&adc->lock)
+	__acquires(__adc5_gen3_lock(dev))
 {
 	struct iio_dev *indio_dev = dev_get_drvdata(dev->parent);
 	struct adc5_chip *adc = iio_priv(indio_dev);
 
 	mutex_lock(&adc->lock);
+	__release(&adc->lock);
+	__acquire(__adc5_gen3_lock(dev));
 }
 EXPORT_SYMBOL_NS_GPL(adc5_gen3_mutex_lock, "QCOM_SPMI_ADC5_GEN3");
 
 void adc5_gen3_mutex_unlock(struct device *dev)
-	__releases(&adc->lock)
+	__releases(__adc5_gen3_lock(dev))
 {
 	struct iio_dev *indio_dev = dev_get_drvdata(dev->parent);
 	struct adc5_chip *adc = iio_priv(indio_dev);
 
+	__acquire(&adc->lock);
 	mutex_unlock(&adc->lock);
+	__release(__adc5_gen3_lock(dev));
 }
 EXPORT_SYMBOL_NS_GPL(adc5_gen3_mutex_unlock, "QCOM_SPMI_ADC5_GEN3");
 

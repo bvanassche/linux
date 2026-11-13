@@ -1097,6 +1097,7 @@ static void hub_activate(struct usb_hub *hub, enum hub_activation_type type)
 	/* Continue a partial initialization */
 	if (type == HUB_INIT2 || type == HUB_INIT3) {
 		device_lock(&hdev->dev);
+		__release(&hdev->dev.mutex);
 
 		/* Was the hub disconnected while we were waiting? */
 		if (hub->disconnected)
@@ -1328,6 +1329,7 @@ static void hub_activate(struct usb_hub *hub, enum hub_activation_type type)
 			queue_delayed_work(system_power_efficient_wq,
 					&hub->init_work,
 					msecs_to_jiffies(delay));
+			__acquire(&hdev->dev.mutex);
 			device_unlock(&hdev->dev);
 			return;		/* Continues at init3: below */
 		} else {
@@ -1351,6 +1353,7 @@ static void hub_activate(struct usb_hub *hub, enum hub_activation_type type)
 		/* Allow autosuspend if it was suppressed */
  disconnected:
 		usb_autopm_put_interface_async(to_usb_interface(hub->intfdev));
+		__acquire(&hdev->dev.mutex);
 		device_unlock(&hdev->dev);
 	}
 
@@ -3067,6 +3070,7 @@ static int hub_port_wait_reset(struct usb_hub *hub, int port1,
 /* Handle port reset and port warm(BH) reset (for USB3 protocol ports) */
 static int hub_port_reset(struct usb_hub *hub, int port1,
 			struct usb_device *udev, unsigned int delay, bool warm)
+	__context_unsafe(/* conditional locking */)
 {
 	int i, status;
 	u16 portchange, portstatus;
@@ -3265,17 +3269,15 @@ int usb_port_is_power_on(struct usb_hub *hub, unsigned int portstatus)
 }
 
 static void usb_lock_port(struct usb_port *port_dev)
-		__acquires(&port_dev->status_lock)
+	__acquires(&port_dev->status_lock)
 {
 	mutex_lock(&port_dev->status_lock);
-	__acquire(&port_dev->status_lock);
 }
 
 static void usb_unlock_port(struct usb_port *port_dev)
-		__releases(&port_dev->status_lock)
+	__releases(&port_dev->status_lock)
 {
 	mutex_unlock(&port_dev->status_lock);
-	__release(&port_dev->status_lock);
 }
 
 #ifdef	CONFIG_PM
@@ -5407,6 +5409,7 @@ static int descriptors_changed(struct usb_device *udev,
 
 static void hub_port_connect(struct usb_hub *hub, int port1, u16 portstatus,
 		u16 portchange)
+	__context_unsafe(/* conditional locking */)
 {
 	int status = -ENODEV;
 	int i;

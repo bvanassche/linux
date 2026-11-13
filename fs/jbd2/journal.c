@@ -2146,6 +2146,7 @@ void jbd2_journal_unregister_shrinker(journal_t *journal)
  * Return <0 if we couldn't clean up the journal.
  */
 int jbd2_journal_destroy(journal_t *journal)
+	__context_unsafe(/* drops and reacquires j_list_lock */)
 {
 	int err = 0;
 
@@ -2448,6 +2449,7 @@ EXPORT_SYMBOL(jbd2_journal_clear_features);
  *	JBD2_JOURNAL_FLUSH_ZEROOUT: issues zeroouts for the journal blocks
  */
 int jbd2_journal_flush(journal_t *journal, unsigned int flags)
+	__context_unsafe(/* drops and reacquires j_list_lock */)
 {
 	int err = 0;
 	transaction_t *transaction = NULL;

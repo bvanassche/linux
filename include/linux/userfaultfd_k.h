@@ -9,6 +9,8 @@
 #ifndef _LINUX_USERFAULTFD_K_H
 #define _LINUX_USERFAULTFD_K_H
 
+#include <linux/mm_types.h>
+
 #ifdef CONFIG_USERFAULTFD
 
 #include <linux/userfaultfd.h> /* linux/include/uapi/linux/userfaultfd.h */
@@ -156,7 +158,8 @@ extern int mrwprotect_range(struct userfaultfd_ctx *ctx, unsigned long start,
 int move_pages_huge_pmd(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd, pmd_t dst_pmdval,
 			struct vm_area_struct *dst_vma,
 			struct vm_area_struct *src_vma,
-			unsigned long dst_addr, unsigned long src_addr);
+			unsigned long dst_addr, unsigned long src_addr)
+	__releases(pmd_lockptr(mm, src_pmd));
 
 /* mm helpers */
 static inline bool is_mergeable_vm_userfaultfd_ctx(struct vm_area_struct *vma,
@@ -271,7 +274,9 @@ void mremap_userfaultfd_fail(struct vm_userfaultfd_ctx *);
 
 extern bool userfaultfd_remove(struct vm_area_struct *vma,
 			       unsigned long start,
-			       unsigned long end);
+			       unsigned long end)
+	__releases_shared(&vma->vm_mm->mmap_lock)
+	__cond_acquires_shared(true, &vma->vm_mm->mmap_lock);
 
 extern int userfaultfd_unmap_prep(struct vm_area_struct *vma,
 		unsigned long start, unsigned long end, struct list_head *uf);
@@ -428,6 +433,8 @@ static inline void mremap_userfaultfd_fail(struct vm_userfaultfd_ctx *ctx)
 static inline bool userfaultfd_remove(struct vm_area_struct *vma,
 				      unsigned long start,
 				      unsigned long end)
+	__releases_shared(&vma->vm_mm->mmap_lock)
+	__cond_acquires_shared(true, &vma->vm_mm->mmap_lock)
 {
 	return true;
 }

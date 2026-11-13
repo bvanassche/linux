@@ -56,13 +56,19 @@ static int intel_sbi_rw(struct intel_display *display, u16 reg,
 }
 
 void intel_sbi_lock(struct intel_display *display)
+	__acquires(__intel_sbi_lock(display))
 {
 	mutex_lock(&display->sbi.lock);
+	__release(&display->sbi.lock);
+	__acquire(__intel_sbi_lock(display));
 }
 
 void intel_sbi_unlock(struct intel_display *display)
+	__releases(__intel_sbi_lock(display))
 {
+	__acquire(&display->sbi.lock);
 	mutex_unlock(&display->sbi.lock);
+	__release(__intel_sbi_lock(display));
 }
 
 u32 intel_sbi_read(struct intel_display *display, u16 reg,

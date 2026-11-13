@@ -1260,8 +1260,7 @@ static int keyring_detect_cycle(struct key *A, struct key *B)
  */
 int __key_link_lock(struct key *keyring,
 		    const struct keyring_index_key *index_key)
-	__acquires(&keyring->sem)
-	__acquires(&keyring_serialise_link_lock)
+	__cond_acquires_range(0, INT_MAX, &keyring->sem)
 {
 	if (keyring->type != &key_type_keyring)
 		return -ENOTDIR;
@@ -1271,8 +1270,11 @@ int __key_link_lock(struct key *keyring,
 	/* Serialise link/link calls to prevent parallel calls causing a cycle
 	 * when linking two keyring in opposite orders.
 	 */
-	if (index_key->type == &key_type_keyring)
+	if (index_key->type == &key_type_keyring) {
 		mutex_lock(&keyring_serialise_link_lock);
+		/* Released conditionally in __key_link_end(). */
+		__release(&keyring_serialise_link_lock);
+	}
 
 	return 0;
 }
@@ -1282,9 +1284,8 @@ int __key_link_lock(struct key *keyring,
  */
 int __key_move_lock(struct key *l_keyring, struct key *u_keyring,
 		    const struct keyring_index_key *index_key)
-	__acquires(&l_keyring->sem)
-	__acquires(&u_keyring->sem)
-	__acquires(&keyring_serialise_link_lock)
+	__cond_acquires_range(0, INT_MAX, &l_keyring->sem)
+	__cond_acquires_range(0, INT_MAX, &u_keyring->sem)
 {
 	if (l_keyring->type != &key_type_keyring ||
 	    u_keyring->type != &key_type_keyring)
@@ -1305,8 +1306,11 @@ int __key_move_lock(struct key *l_keyring, struct key *u_keyring,
 	/* Serialise link/link calls to prevent parallel calls causing a cycle
 	 * when linking two keyring in opposite orders.
 	 */
-	if (index_key->type == &key_type_keyring)
+	if (index_key->type == &key_type_keyring) {
 		mutex_lock(&keyring_serialise_link_lock);
+		/* Released conditionally in __key_link_end(). */
+		__release(&keyring_serialise_link_lock);
+	}
 
 	return 0;
 }
@@ -1408,7 +1412,6 @@ void __key_link_end(struct key *keyring,
 		    const struct keyring_index_key *index_key,
 		    struct assoc_array_edit *edit)
 	__releases(&keyring->sem)
-	__releases(&keyring_serialise_link_lock)
 {
 	BUG_ON(index_key->type == NULL);
 	kenter("%d,%s,", keyring->serial, index_key->type->name);
@@ -1422,8 +1425,11 @@ void __key_link_end(struct key *keyring,
 	}
 	up_write(&keyring->sem);
 
-	if (index_key->type == &key_type_keyring)
+	if (index_key->type == &key_type_keyring) {
+		/* Acquired conditionally in __key_link_lock() / __key_move_lock(). */
+		__acquire(&keyring_serialise_link_lock);
 		mutex_unlock(&keyring_serialise_link_lock);
+	}
 }
 
 /*
@@ -1494,7 +1500,7 @@ EXPORT_SYMBOL(key_link);
  * Lock a keyring for unlink.
  */
 static int __key_unlink_lock(struct key *keyring)
-	__acquires(&keyring->sem)
+	__cond_acquires_range(0, INT_MAX, &keyring->sem)
 {
 	if (keyring->type != &key_type_keyring)
 		return -ENOTDIR;

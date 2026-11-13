@@ -670,7 +670,10 @@ void nvmet_unregister_transport(const struct nvmet_fabrics_ops *ops);
 void nvmet_port_del_ctrls(struct nvmet_port *port,
 			  struct nvmet_subsys *subsys);
 
-int nvmet_enable_port(struct nvmet_port *port);
+extern struct rw_semaphore nvmet_config_sem;
+
+int nvmet_enable_port(struct nvmet_port *port)
+	__must_hold(&nvmet_config_sem);
 void nvmet_disable_port(struct nvmet_port *port);
 
 void nvmet_referral_enable(struct nvmet_port *parent, struct nvmet_port *port);
@@ -731,7 +734,6 @@ int __init nvmet_init_discovery(void);
 void nvmet_exit_discovery(void);
 
 extern struct nvmet_subsys *nvmet_disc_subsys;
-extern struct rw_semaphore nvmet_config_sem;
 
 extern u32 nvmet_ana_group_enabled[NVMET_MAX_ANAGRPS + 1];
 extern u64 nvmet_ana_chgcnt;

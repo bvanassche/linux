@@ -2713,6 +2713,7 @@ retry:
 			spin_lock(&ci->i_ceph_lock);
 			issued = __ceph_caps_issued(ci, NULL);
 		}
+		__release_shared(&mdsc->snap_rwsem);
 	}
 
 	doutc(cl, "%p %llx.%llx issued %s\n", inode, ceph_vinop(inode),
@@ -2942,6 +2943,7 @@ retry:
 	release &= issued;
 	spin_unlock(&ci->i_ceph_lock);
 	if (lock_snap_rwsem) {
+		__acquire_shared(&mdsc->snap_rwsem);
 		up_read(&mdsc->snap_rwsem);
 		lock_snap_rwsem = false;
 	}

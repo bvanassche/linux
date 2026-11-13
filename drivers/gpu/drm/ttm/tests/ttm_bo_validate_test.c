@@ -102,6 +102,7 @@ KUNIT_ARRAY_PARAM(ttm_bo_types, ttm_bo_type_cases,
 		  ttm_bo_validate_case_desc);
 
 static void ttm_bo_init_reserved_sys_man(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	struct ttm_test_devices *priv = test->priv;
@@ -148,6 +149,7 @@ static void ttm_bo_init_reserved_sys_man(struct kunit *test)
 }
 
 static void ttm_bo_init_reserved_mock_man(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	enum ttm_bo_type bo_type = params->bo_type;
@@ -191,6 +193,7 @@ static void ttm_bo_init_reserved_mock_man(struct kunit *test)
 }
 
 static void ttm_bo_init_reserved_resv(struct kunit *test)
+	__context_unsafe(/* bo->base.resv aliases &resv */)
 {
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
 	struct ttm_test_devices *priv = test->priv;
@@ -225,6 +228,7 @@ static void ttm_bo_init_reserved_resv(struct kunit *test)
 }
 
 static void ttm_bo_validate_basic(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	u32 fst_mem = TTM_PL_SYSTEM, snd_mem = TTM_PL_VRAM;
@@ -270,6 +274,7 @@ static void ttm_bo_validate_basic(struct kunit *test)
 }
 
 static void ttm_bo_validate_invalid_placement(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
 	u32 unknown_mem_type = TTM_PL_PRIV + 1;
@@ -296,6 +301,7 @@ static void ttm_bo_validate_invalid_placement(struct kunit *test)
 }
 
 static void ttm_bo_validate_failed_alloc(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
 	struct ttm_test_devices *priv = test->priv;
@@ -326,6 +332,7 @@ static void ttm_bo_validate_failed_alloc(struct kunit *test)
 }
 
 static void ttm_bo_validate_pinned(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
 	u32 size = ALIGN(BO_SIZE, PAGE_SIZE);
@@ -371,6 +378,7 @@ KUNIT_ARRAY_PARAM(ttm_bo_validate_mem, ttm_mem_type_cases,
 		  ttm_bo_validate_case_desc);
 
 static void ttm_bo_validate_same_placement(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	struct ttm_operation_ctx ctx_init = { }, ctx_val = { };
@@ -410,6 +418,7 @@ static void ttm_bo_validate_same_placement(struct kunit *test)
 }
 
 static void ttm_bo_validate_busy_placement(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 fst_mem = TTM_PL_VRAM, snd_mem = TTM_PL_VRAM + 1;
 	struct ttm_operation_ctx ctx_init = { }, ctx_val = { };
@@ -458,6 +467,7 @@ static void ttm_bo_validate_busy_placement(struct kunit *test)
 }
 
 static void ttm_bo_validate_multihop(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	struct ttm_operation_ctx ctx_init = { }, ctx_val = { };
@@ -515,6 +525,7 @@ KUNIT_ARRAY_PARAM(ttm_bo_no_placement, ttm_bo_no_placement_cases,
 		  ttm_bo_validate_case_desc);
 
 static void ttm_bo_validate_no_placement_signaled(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
@@ -587,6 +598,7 @@ static int threaded_dma_resv_signal(void *arg)
 }
 
 static void ttm_bo_validate_no_placement_not_signaled(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	enum dma_resv_usage usage = DMA_RESV_USAGE_BOOKKEEP;
@@ -639,6 +651,7 @@ static void ttm_bo_validate_no_placement_not_signaled(struct kunit *test)
 }
 
 static void ttm_bo_validate_move_fence_signaled(struct kunit *test)
+	__context_unsafe(/* ttm_bo_reserve() locks conditionally */)
 {
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
 	struct ttm_test_devices *priv = test->priv;
@@ -696,6 +709,7 @@ static int threaded_fence_signal(void *arg)
 }
 
 static void ttm_bo_validate_move_fence_not_signaled(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	const struct ttm_bo_validate_test_case *params = test->param_value;
 	struct ttm_operation_ctx ctx_init = { },
@@ -760,6 +774,7 @@ static void ttm_bo_validate_move_fence_not_signaled(struct kunit *test)
 }
 
 static void ttm_bo_validate_swapout(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 mem_type = TTM_PL_TT;
 	struct ttm_test_devices *priv = test->priv;
@@ -800,6 +815,7 @@ static void ttm_bo_validate_swapout(struct kunit *test)
 }
 
 static void ttm_bo_validate_happy_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 mem_type = TTM_PL_VRAM, mem_multihop = TTM_PL_TT,
 	    mem_type_evict = TTM_PL_SYSTEM;
@@ -856,6 +872,7 @@ static void ttm_bo_validate_happy_evict(struct kunit *test)
 }
 
 static void ttm_bo_validate_all_pinned_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	struct ttm_operation_ctx ctx_init = { }, ctx_val  = { };
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
@@ -905,6 +922,7 @@ static void ttm_bo_validate_all_pinned_evict(struct kunit *test)
 }
 
 static void ttm_bo_validate_allowed_only_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 mem_type = TTM_PL_VRAM, mem_multihop = TTM_PL_TT,
 	    mem_type_evict = TTM_PL_SYSTEM;
@@ -970,6 +988,7 @@ static void ttm_bo_validate_allowed_only_evict(struct kunit *test)
 }
 
 static void ttm_bo_validate_deleted_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	struct ttm_operation_ctx ctx_init = { }, ctx_val  = { };
 	u32 small = SZ_8K, big = MANAGER_SIZE - BO_SIZE;
@@ -1020,6 +1039,7 @@ static void ttm_bo_validate_deleted_evict(struct kunit *test)
 }
 
 static void ttm_bo_validate_busy_domain_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 mem_type = TTM_PL_VRAM, mem_type_evict = TTM_PL_MOCK1;
 	struct ttm_operation_ctx ctx_init = { }, ctx_val  = { };
@@ -1074,6 +1094,7 @@ static void ttm_bo_validate_busy_domain_evict(struct kunit *test)
 }
 
 static void ttm_bo_validate_evict_gutting(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	struct ttm_operation_ctx ctx_init = { }, ctx_val  = { };
 	enum ttm_bo_type bo_type = ttm_bo_type_device;
@@ -1118,6 +1139,7 @@ static void ttm_bo_validate_evict_gutting(struct kunit *test)
 }
 
 static void ttm_bo_validate_recrusive_evict(struct kunit *test)
+	__context_unsafe(/* ttm_bo_init_reserved() locks conditionally */)
 {
 	u32 mem_type = TTM_PL_TT, mem_type_evict = TTM_PL_MOCK2;
 	struct ttm_operation_ctx ctx_init = { }, ctx_val  = { };

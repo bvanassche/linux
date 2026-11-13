@@ -44,6 +44,7 @@ EXPORT_SYMBOL_GPL(fpga_region_class_find);
  * * -ENODEV if can't take parent driver module refcount.
  */
 static struct fpga_region *fpga_region_get(struct fpga_region *region)
+	__cond_acquires_err_ptr(&region->mutex)
 {
 	struct device *dev = &region->dev;
 
@@ -61,7 +62,8 @@ static struct fpga_region *fpga_region_get(struct fpga_region *region)
 
 	dev_dbg(dev, "get\n");
 
-	return region;
+	/* region is a valid pointer, not an ERR_PTR */
+	context_unsafe(return region);
 }
 
 /**
@@ -70,6 +72,7 @@ static struct fpga_region *fpga_region_get(struct fpga_region *region)
  * @region: FPGA region
  */
 static void fpga_region_put(struct fpga_region *region)
+	__releases(&region->mutex)
 {
 	struct device *dev = &region->dev;
 

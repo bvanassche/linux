@@ -496,6 +496,7 @@ static void xhci_handle_stopped_cmd_ring(struct xhci_hcd *xhci,
 
 /* Must be called with xhci->lock held, releases and acquires lock back */
 static int xhci_abort_cmd_ring(struct xhci_hcd *xhci, unsigned long flags)
+	__must_hold(&xhci->lock)
 {
 	struct xhci_segment *new_seg	= xhci->cmd_ring->deq_seg;
 	union xhci_trb *new_deq		= xhci->cmd_ring->dequeue;
@@ -2065,6 +2066,7 @@ static void xhci_cavium_reset_phy_quirk(struct xhci_hcd *xhci)
 }
 
 static void handle_port_status(struct xhci_hcd *xhci, union xhci_trb *event)
+	__must_hold(&xhci->lock)
 {
 	struct xhci_virt_device *vdev = NULL;
 	struct xhci_bus_state *bus_state;
@@ -3044,6 +3046,7 @@ err_out:
  */
 static int xhci_handle_event_trb(struct xhci_hcd *xhci, struct xhci_interrupter *ir,
 				 union xhci_trb *event)
+	__must_hold(&xhci->lock)
 {
 	u32 trb_type;
 
@@ -3144,6 +3147,7 @@ static void xhci_clear_interrupt_pending(struct xhci_interrupter *ir)
  */
 static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir,
 			      bool skip_events)
+	__must_hold(&xhci->lock)
 {
 	int event_loop = 0;
 	int err = 0;
@@ -3205,6 +3209,7 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
  */
 void xhci_skip_sec_intr_events(struct xhci_hcd *xhci,
 			       struct xhci_ring *ring,	struct xhci_interrupter *ir)
+	__must_hold(&xhci->lock)
 {
 	union xhci_trb *current_trb;
 	u64 erdp_reg;

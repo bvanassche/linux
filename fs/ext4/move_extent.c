@@ -31,6 +31,7 @@ struct mext_data {
  */
 void
 ext4_double_down_write_data_sem(struct inode *first, struct inode *second)
+	__acquires(&EXT4_I(first)->i_data_sem, &EXT4_I(second)->i_data_sem)
 {
 	if (first < second) {
 		down_write(&EXT4_I(first)->i_data_sem);
@@ -52,6 +53,8 @@ EXPORT_SYMBOL_FOR_EXT4_TEST(ext4_double_down_write_data_sem);
 void
 ext4_double_up_write_data_sem(struct inode *orig_inode,
 			      struct inode *donor_inode)
+	__releases(&EXT4_I(orig_inode)->i_data_sem,
+		   &EXT4_I(donor_inode)->i_data_sem)
 {
 	up_write(&EXT4_I(orig_inode)->i_data_sem);
 	up_write(&EXT4_I(donor_inode)->i_data_sem);

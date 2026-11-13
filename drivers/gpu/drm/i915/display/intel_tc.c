@@ -1868,6 +1868,7 @@ void intel_tc_port_link_cancel_reset_work(struct intel_digital_port *dig_port)
 
 static void __intel_tc_port_lock(struct intel_tc_port *tc,
 				 int required_lanes)
+	__acquires(&tc->lock)
 {
 	struct intel_display *display = to_intel_display(tc->dig_port);
 
@@ -1884,8 +1885,13 @@ static void __intel_tc_port_lock(struct intel_tc_port *tc,
 }
 
 void intel_tc_port_lock(struct intel_digital_port *dig_port)
+	__acquires(__intel_tc_port_ctx_lock(dig_port))
 {
-	__intel_tc_port_lock(to_tc_port(dig_port), 1);
+	struct intel_tc_port *tc = to_tc_port(dig_port);
+
+	__intel_tc_port_lock(tc, 1);
+	__release(&tc->lock);
+	__acquire(__intel_tc_port_ctx_lock(dig_port));
 }
 
 /*
@@ -1926,6 +1932,7 @@ void intel_tc_port_suspend(struct intel_digital_port *dig_port)
 }
 
 void intel_tc_port_unlock(struct intel_digital_port *dig_port)
+	__releases(__intel_tc_port_ctx_lock(dig_port))
 {
 	struct intel_tc_port *tc = to_tc_port(dig_port);
 
@@ -1933,7 +1940,9 @@ void intel_tc_port_unlock(struct intel_digital_port *dig_port)
 		queue_delayed_work(system_dfl_wq, &tc->disconnect_phy_work,
 				   msecs_to_jiffies(1000));
 
+	__acquire(&tc->lock);
 	mutex_unlock(&tc->lock);
+	__release(__intel_tc_port_ctx_lock(dig_port));
 }
 
 bool intel_tc_port_ref_held(struct intel_digital_port *dig_port)
@@ -1951,6 +1960,8 @@ void intel_tc_port_get_link(struct intel_digital_port *dig_port,
 
 	__intel_tc_port_lock(tc, required_lanes);
 	__intel_tc_port_get_link(tc);
+	__release(&tc->lock);
+	__acquire(__intel_tc_port_ctx_lock(dig_port));
 	intel_tc_port_unlock(dig_port);
 }
 

@@ -11,6 +11,7 @@
 
 #include <linux/bitops.h>
 #include <linux/cleanup.h>
+#include <linux/limits.h>
 #include <linux/regulator/driver.h>
 
 /*
@@ -591,9 +592,15 @@ int pmbus_get_fan_rate_device(struct i2c_client *client, int page, int id,
 			      enum pmbus_fan_mode mode);
 int pmbus_get_fan_rate_cached(struct i2c_client *client, int page, int id,
 			      enum pmbus_fan_mode mode);
-int pmbus_lock_interruptible(struct i2c_client *client);
-void pmbus_lock(struct i2c_client *client);
-void pmbus_unlock(struct i2c_client *client);
+context_lock_struct(pmbus_lock);
+#define __pmbus_lock(client) ((struct pmbus_lock *)(client))
+
+int pmbus_lock_interruptible(struct i2c_client *client)
+	__cond_acquires_range(0, INT_MAX, __pmbus_lock(client));
+void pmbus_lock(struct i2c_client *client)
+	__acquires(__pmbus_lock(client));
+void pmbus_unlock(struct i2c_client *client)
+	__releases(__pmbus_lock(client));
 
 DEFINE_GUARD(pmbus_lock, struct i2c_client *, pmbus_lock(_T), pmbus_unlock(_T))
 

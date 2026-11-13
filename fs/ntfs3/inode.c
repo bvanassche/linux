@@ -1432,8 +1432,10 @@ int ntfs_create_inode(const struct mnt_idmap *idmap, struct inode *dir,
 
 	trace_ntfs3_create_inode(dir, dentry);
 
-	if (!fnd)
+	if (!fnd) {
 		ni_lock_dir(dir_ni);
+		__release(&dir_ni->base->ni_lock);
+	}
 
 	if (sbi->options->ads) {
 		const char *ads = strchr(name->name + 1, ':');
@@ -1934,8 +1936,10 @@ out2:
 	kfree(rp);
 
 out1:
-	if (!fnd)
+	if (!fnd) {
+		__acquire(&dir_ni->base->ni_lock);
 		ni_unlock(dir_ni);
+	}
 
 	return err;
 }

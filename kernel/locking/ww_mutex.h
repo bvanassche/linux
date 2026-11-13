@@ -91,6 +91,7 @@ __ww_mutex_owner(struct mutex *lock)
 
 static inline bool
 __ww_mutex_has_waiters(struct mutex *lock)
+	__must_hold(&lock->wait_lock)
 {
 	return atomic_long_read(&lock->owner) & MUTEX_FLAG_WAITERS;
 }
@@ -131,6 +132,7 @@ __ww_waiter_first(struct rt_mutex *lock)
 
 static inline struct rt_mutex_waiter *
 __ww_waiter_next(struct rt_mutex *lock, struct rt_mutex_waiter *w)
+	__must_hold(&lock->rtmutex.wait_lock)
 {
 	struct rb_node *n = rb_next(&w->tree.entry);
 	if (!n)
@@ -140,6 +142,7 @@ __ww_waiter_next(struct rt_mutex *lock, struct rt_mutex_waiter *w)
 
 static inline struct rt_mutex_waiter *
 __ww_waiter_prev(struct rt_mutex *lock, struct rt_mutex_waiter *w)
+	__must_hold(&lock->rtmutex.wait_lock)
 {
 	struct rb_node *n = rb_prev(&w->tree.entry);
 	if (!n)
@@ -159,6 +162,7 @@ __ww_waiter_last(struct rt_mutex *lock)
 
 static inline void
 __ww_waiter_add(struct rt_mutex *lock, struct rt_mutex_waiter *waiter, struct rt_mutex_waiter *pos)
+	__must_hold(&lock->rtmutex.wait_lock)
 {
 	/* RT unconditionally adds the waiter first and then removes it on error */
 }
@@ -311,6 +315,7 @@ __ww_ctx_less(struct ww_acquire_ctx *a, struct ww_acquire_ctx *b)
 static bool
 __ww_mutex_die(struct MUTEX *lock, struct MUTEX_WAITER *waiter,
 	       struct ww_acquire_ctx *ww_ctx, struct wake_q_head *wake_q)
+	__must_hold(&lock->WAIT_LOCK)
 {
 	if (!ww_ctx->is_wait_die)
 		return false;

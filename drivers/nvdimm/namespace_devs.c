@@ -2030,6 +2030,7 @@ static struct device **scan_labels(struct nd_region *nd_region)
 }
 
 static struct device **create_namespaces(struct nd_region *nd_region)
+	__context_unsafe(/* locking inside loop */)
 {
 	struct nvdimm_bus *nvdimm_bus = walk_to_nvdimm_bus(&nd_region->dev);
 	struct nd_mapping *nd_mapping;

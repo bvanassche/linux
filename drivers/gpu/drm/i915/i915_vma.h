@@ -276,11 +276,15 @@ void i915_vma_destroy(struct i915_vma *vma);
 #define assert_vma_held(vma) dma_resv_assert_held((vma)->obj->base.resv)
 
 static inline void i915_vma_lock(struct i915_vma *vma)
+	__acquires(&vma->obj->base.resv->lock)
+	__acquires(&vma->obj->base.resv->lock.base)
 {
 	dma_resv_lock_single(vma->obj->base.resv);
 }
 
 static inline void i915_vma_unlock(struct i915_vma *vma)
+	__releases(&vma->obj->base.resv->lock)
+	__releases(&vma->obj->base.resv->lock.base)
 {
 	dma_resv_unlock(vma->obj->base.resv);
 }

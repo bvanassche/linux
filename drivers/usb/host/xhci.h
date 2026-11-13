@@ -1875,7 +1875,8 @@ void xhci_remove_secondary_interrupter(struct usb_hcd
 				       *hcd, struct xhci_interrupter *ir);
 void xhci_skip_sec_intr_events(struct xhci_hcd *xhci,
 			       struct xhci_ring *ring,
-			       struct xhci_interrupter *ir);
+			       struct xhci_interrupter *ir)
+	__must_hold(&xhci->lock);
 
 /* xHCI host controller glue */
 typedef void (*xhci_get_quirks_t)(struct device *, struct xhci_hcd *);

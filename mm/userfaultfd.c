@@ -183,6 +183,7 @@ static void uffd_mfill_unlock(struct vm_area_struct *vma)
 }
 
 static void mfill_put_vma(struct mfill_state *state)
+	__context_unsafe(/* conditional locking */)
 {
 	if (!state->vma)
 		return;
@@ -193,6 +194,7 @@ static void mfill_put_vma(struct mfill_state *state)
 }
 
 static int mfill_get_vma(struct mfill_state *state)
+	__context_unsafe(/* conditional locking */)
 {
 	struct userfaultfd_ctx *ctx = state->ctx;
 	uffd_flags_t flags = state->flags;
@@ -757,6 +759,7 @@ static __always_inline ssize_t mfill_atomic_hugetlb(
 					      unsigned long src_start,
 					      unsigned long len,
 					      uffd_flags_t flags)
+	__context_unsafe(/* conditional locking */)
 {
 	struct mm_struct *dst_mm = dst_vma->vm_mm;
 	ssize_t err;
@@ -940,6 +943,7 @@ static __always_inline ssize_t mfill_atomic(struct userfaultfd_ctx *ctx,
 					    unsigned long src_start,
 					    unsigned long len,
 					    uffd_flags_t flags)
+	__context_unsafe(/* conditional locking */)
 {
 	struct mfill_state state = (struct mfill_state){
 		.ctx = ctx,
@@ -2047,6 +2051,7 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
 
 		ptl = pmd_trans_huge_lock(src_pmd, src_vma);
 		if (ptl) {
+			__acquire(pmd_lockptr(mm, src_pmd));
 			/* Check if we can move the pmd without splitting it. */
 			if (move_splits_huge_pmd(dst_addr, src_addr, src_start + len) ||
 			    !pmd_none(dst_pmdval)) {
@@ -2056,13 +2061,13 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
 
 					if (!is_huge_zero_folio(folio) &&
 					    !PageAnonExclusive(&folio->page)) {
-						spin_unlock(ptl);
+						spin_unlock(pmd_lockptr(mm, src_pmd));
 						err = -EBUSY;
 						break;
 					}
 				}
 
-				spin_unlock(ptl);
+				spin_unlock(pmd_lockptr(mm, src_pmd));
 				split_huge_pmd(src_vma, src_pmd, src_addr);
 				/* The folio will be split by move_pages_pte() */
 				continue;
@@ -3216,6 +3221,8 @@ void mremap_userfaultfd_fail(struct vm_userfaultfd_ctx *vm_ctx)
 
 bool userfaultfd_remove(struct vm_area_struct *vma,
 			unsigned long start, unsigned long end)
+	__releases_shared(&vma->vm_mm->mmap_lock)
+	__cond_acquires_shared(true, &vma->vm_mm->mmap_lock)
 {
 	struct mm_struct *mm = vma->vm_mm;
 	struct userfaultfd_ctx *ctx;

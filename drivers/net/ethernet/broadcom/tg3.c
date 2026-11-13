@@ -6142,8 +6142,9 @@ static void tg3_refclk_write(struct tg3 *tp, u64 newval)
 	tw32_f(TG3_EAV_REF_CLCK_CTL, clock_ctl | TG3_EAV_REF_CLCK_CTL_RESUME);
 }
 
-static inline void tg3_full_lock(struct tg3 *tp, int irq_sync);
-static inline void tg3_full_unlock(struct tg3 *tp);
+static inline void tg3_full_lock(struct tg3 *tp, int irq_sync)
+	__acquires(&tp->lock);
+static inline void tg3_full_unlock(struct tg3 *tp) __releases(&tp->lock);
 static int tg3_get_ts_info(struct net_device *dev, struct kernel_ethtool_ts_info *info)
 {
 	struct tg3 *tp = netdev_priv(dev);
@@ -7491,8 +7492,7 @@ static inline void tg3_netif_start(struct tg3 *tp)
 }
 
 static void tg3_irq_quiesce(struct tg3 *tp)
-	__releases(tp->lock)
-	__acquires(tp->lock)
+	__must_hold(&tp->lock)
 {
 	int i;
 
@@ -7515,6 +7515,7 @@ static void tg3_irq_quiesce(struct tg3 *tp)
  * shutting down the device.
  */
 static inline void tg3_full_lock(struct tg3 *tp, int irq_sync)
+	__acquires(&tp->lock)
 {
 	spin_lock_bh(&tp->lock);
 	if (irq_sync)
@@ -7522,6 +7523,7 @@ static inline void tg3_full_lock(struct tg3 *tp, int irq_sync)
 }
 
 static inline void tg3_full_unlock(struct tg3 *tp)
+	__releases(&tp->lock)
 {
 	spin_unlock_bh(&tp->lock);
 }
@@ -9160,8 +9162,7 @@ static void tg3_restore_clk(struct tg3 *tp)
 
 /* tp->lock is held. */
 static int tg3_chip_reset(struct tg3 *tp)
-	__releases(tp->lock)
-	__acquires(tp->lock)
+	__must_hold(&tp->lock)
 {
 	u32 val;
 	void (*write_op)(struct tg3 *, u32, u32);
@@ -9442,6 +9443,7 @@ static void __tg3_set_rx_mode(struct net_device *);
 
 /* tp->lock is held. */
 static int tg3_halt(struct tg3 *tp, int kind, bool silent)
+	__must_hold(&tp->lock)
 {
 	int err, i;
 
@@ -9954,6 +9956,7 @@ static inline u32 tg3_lso_rd_dma_workaround_bit(struct tg3 *tp)
 
 /* tp->lock is held. */
 static int tg3_reset_hw(struct tg3 *tp, bool reset_phy)
+	__must_hold(&tp->lock)
 {
 	u32 val, rdmac_mode;
 	int i, err, limit;
@@ -10870,6 +10873,7 @@ static int tg3_reset_hw(struct tg3 *tp, bool reset_phy)
  * packet processing.  Invoked with tp->lock held.
  */
 static int tg3_init_hw(struct tg3 *tp, bool reset_phy)
+	__must_hold(&tp->lock)
 {
 	/* Chip may have been just powered on. If so, the boot code may still
 	 * be running initialization. Wait for it to finish to avoid races in
@@ -11248,10 +11252,8 @@ static void tg3_timer_stop(struct tg3 *tp)
  * Invoked with tp->lock held.
  */
 static int tg3_restart_hw(struct tg3 *tp, bool reset_phy)
-	__releases(tp->lock)
-	__acquires(tp->lock)
-	__releases(tp->dev->lock)
-	__acquires(tp->dev->lock)
+	__must_hold(&tp->lock)
+	__must_hold(&tp->dev->lock)
 {
 	int err;
 
@@ -13720,6 +13722,7 @@ out:
 	 TG3_TSO_LOOPBACK_FAILED)
 
 static int tg3_test_loopback(struct tg3 *tp, u64 *data, bool do_extlpbk)
+	__must_hold(&tp->lock)
 {
 	int err = -EIO;
 	u32 eee_cap;

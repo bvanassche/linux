@@ -1575,8 +1575,10 @@ int btrfs_sync_file(struct file *file, loff_t start, loff_t end, int datasync)
 	if (ret)
 		goto out;
 
-	if (skip_ilock)
+	if (skip_ilock) {
 		down_write(&inode->i_mmap_lock);
+		__release(&inode->i_mmap_lock);
+	}
 	else
 		btrfs_inode_lock(inode, BTRFS_ILOCK_MMAP);
 
@@ -1600,8 +1602,10 @@ int btrfs_sync_file(struct file *file, loff_t start, loff_t end, int datasync)
 	 */
 	ret = start_ordered_ops(inode, start, end);
 	if (ret) {
-		if (skip_ilock)
+		if (skip_ilock) {
+			__acquire(&inode->i_mmap_lock);
 			up_write(&inode->i_mmap_lock);
+		}
 		else
 			btrfs_inode_unlock(inode, BTRFS_ILOCK_MMAP);
 		goto out;
@@ -1718,10 +1722,12 @@ int btrfs_sync_file(struct file *file, loff_t start, loff_t end, int datasync)
 	 * file again, but that will end up using the synchronization
 	 * inside btrfs_sync_log to keep things safe.
 	 */
-	if (skip_ilock)
+	if (skip_ilock) {
+		__acquire(&inode->i_mmap_lock);
 		up_write(&inode->i_mmap_lock);
-	else
+	} else {
 		btrfs_inode_unlock(inode, BTRFS_ILOCK_MMAP);
+	}
 
 	if (ret == BTRFS_NO_LOG_SYNC) {
 		ret = btrfs_end_transaction(trans);
@@ -1797,8 +1803,10 @@ out:
 
 out_release_extents:
 	btrfs_release_log_ctx_extents(&ctx);
-	if (skip_ilock)
+	if (skip_ilock) {
+		__acquire(&inode->i_mmap_lock);
 		up_write(&inode->i_mmap_lock);
+	}
 	else
 		btrfs_inode_unlock(inode, BTRFS_ILOCK_MMAP);
 	goto out;

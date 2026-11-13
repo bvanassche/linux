@@ -715,6 +715,8 @@ static struct cache_entry *cache_refresh_path(const unsigned int xid,
 					      struct cifs_ses *ses,
 					      const char *path,
 					      bool force_refresh)
+	__cond_acquires_shared_err_ptr(&htable_rw_lock)
+	__context_unsafe(/* too complex for static analysis */)
 {
 	struct dfs_info3_param *refs = NULL;
 	struct cache_entry *ce;

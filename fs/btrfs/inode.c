@@ -346,6 +346,7 @@ static void __cold btrfs_print_data_csum_error(struct btrfs_inode *inode,
  * BTRFS_ILOCK_MMAP - acquire a write lock on the i_mmap_lock
  */
 int btrfs_inode_lock(struct btrfs_inode *inode, unsigned int ilock_flags)
+	__context_unsafe(/* conditional locking */)
 {
 	if (ilock_flags & BTRFS_ILOCK_SHARED) {
 		if (ilock_flags & BTRFS_ILOCK_TRY) {
@@ -376,6 +377,7 @@ int btrfs_inode_lock(struct btrfs_inode *inode, unsigned int ilock_flags)
  * to decide whether the lock acquired is shared or exclusive.
  */
 void btrfs_inode_unlock(struct btrfs_inode *inode, unsigned int ilock_flags)
+	__context_unsafe(/* conditional unlocking */)
 {
 	if (ilock_flags & BTRFS_ILOCK_MMAP)
 		up_write(&inode->i_mmap_lock);
@@ -3549,6 +3551,7 @@ void btrfs_add_delayed_iput(struct btrfs_inode *inode)
 
 static void run_delayed_iput_locked(struct btrfs_fs_info *fs_info,
 				    struct btrfs_inode *inode)
+	__must_hold(&fs_info->delayed_iput_lock)
 {
 	list_del_init(&inode->delayed_iput);
 	spin_unlock_irq(&fs_info->delayed_iput_lock);
@@ -3560,6 +3563,7 @@ static void run_delayed_iput_locked(struct btrfs_fs_info *fs_info,
 
 static void btrfs_run_delayed_iput(struct btrfs_fs_info *fs_info,
 				   struct btrfs_inode *inode)
+	__must_not_hold(&fs_info->delayed_iput_lock)
 {
 	if (!list_empty(&inode->delayed_iput)) {
 		spin_lock_irq(&fs_info->delayed_iput_lock);
@@ -8271,8 +8275,10 @@ static int btrfs_rename_exchange(struct inode *old_dir,
 
 	/* close the race window with snapshot create/destroy ioctl */
 	if (old_ino == BTRFS_FIRST_FREE_OBJECTID ||
-	    new_ino == BTRFS_FIRST_FREE_OBJECTID)
+	    new_ino == BTRFS_FIRST_FREE_OBJECTID) {
 		down_read(&fs_info->subvol_sem);
+		__release_shared(&fs_info->subvol_sem);
+	}
 
 	/*
 	 * For each inode:
@@ -8483,8 +8489,10 @@ out_fail:
 	ret = ret ? ret : ret2;
 out_notrans:
 	if (new_ino == BTRFS_FIRST_FREE_OBJECTID ||
-	    old_ino == BTRFS_FIRST_FREE_OBJECTID)
+	    old_ino == BTRFS_FIRST_FREE_OBJECTID) {
+		__acquire_shared(&fs_info->subvol_sem);
 		up_read(&fs_info->subvol_sem);
+	}
 
 	fscrypt_free_filename(&new_fname);
 	fscrypt_free_filename(&old_fname);
@@ -8596,6 +8604,7 @@ static int btrfs_rename(const struct mnt_idmap *idmap,
 	if (old_ino == BTRFS_FIRST_FREE_OBJECTID) {
 		/* Close the race window with snapshot create/destroy ioctl */
 		down_read(&fs_info->subvol_sem);
+		__release_shared(&fs_info->subvol_sem);
 		/*
 		 * 1 to remove old root ref
 		 * 1 to remove old root backref
@@ -8793,8 +8802,10 @@ out_fail:
 	ret2 = btrfs_end_transaction(trans);
 	ret = ret ? ret : ret2;
 out_notrans:
-	if (old_ino == BTRFS_FIRST_FREE_OBJECTID)
+	if (old_ino == BTRFS_FIRST_FREE_OBJECTID) {
+		__acquire_shared(&fs_info->subvol_sem);
 		up_read(&fs_info->subvol_sem);
+	}
 	if (flags & RENAME_WHITEOUT)
 		btrfs_new_inode_args_destroy(&whiteout_args);
 out_whiteout_inode:

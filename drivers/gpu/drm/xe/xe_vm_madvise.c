@@ -706,6 +706,7 @@ int xe_vm_madvise_ioctl(struct drm_device *dev, void *data, struct drm_file *fil
 		err = xe_svm_notifier_lock_interruptible(vm);
 		if (err)
 			goto err_fini;
+		__release_shared(&vm->svm.gpusvm.notifier_lock);
 	}
 
 	attr_type = array_index_nospec(args->type, ARRAY_SIZE(madvise_funcs));
@@ -717,8 +718,10 @@ int xe_vm_madvise_ioctl(struct drm_device *dev, void *data, struct drm_file *fil
 		err = xe_vm_invalidate_madvise_range(vm, madvise_range.addr,
 						     madvise_range.addr + args->range);
 
-	if (madvise_range.has_svm_userptr_vmas)
+	if (madvise_range.has_svm_userptr_vmas) {
+		__acquire_shared(&vm->svm.gpusvm.notifier_lock);
 		xe_svm_notifier_unlock(vm);
+	}
 
 err_fini:
 	if (madvise_range.has_bo_vmas)

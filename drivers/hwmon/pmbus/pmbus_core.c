@@ -3996,26 +3996,38 @@ struct dentry *pmbus_get_debugfs_dir(struct i2c_client *client)
 EXPORT_SYMBOL_NS_GPL(pmbus_get_debugfs_dir, "PMBUS");
 
 void pmbus_lock(struct i2c_client *client)
+	__acquires(__pmbus_lock(client))
 {
 	struct pmbus_data *data = i2c_get_clientdata(client);
 
 	mutex_lock(&data->update_lock);
+	__release(&data->update_lock);
+	__acquire(__pmbus_lock(client));
 }
 EXPORT_SYMBOL_NS_GPL(pmbus_lock, "PMBUS");
 
 int pmbus_lock_interruptible(struct i2c_client *client)
+	__cond_acquires_range(0, INT_MAX, __pmbus_lock(client))
 {
 	struct pmbus_data *data = i2c_get_clientdata(client);
+	int ret = mutex_lock_interruptible(&data->update_lock);
 
-	return mutex_lock_interruptible(&data->update_lock);
+	if (ret >= 0) {
+		__release(&data->update_lock);
+		__acquire(__pmbus_lock(client));
+	}
+	return ret;
 }
 EXPORT_SYMBOL_NS_GPL(pmbus_lock_interruptible, "PMBUS");
 
 void pmbus_unlock(struct i2c_client *client)
+	__releases(__pmbus_lock(client))
 {
 	struct pmbus_data *data = i2c_get_clientdata(client);
 
+	__acquire(&data->update_lock);
 	mutex_unlock(&data->update_lock);
+	__release(__pmbus_lock(client));
 }
 EXPORT_SYMBOL_NS_GPL(pmbus_unlock, "PMBUS");
 

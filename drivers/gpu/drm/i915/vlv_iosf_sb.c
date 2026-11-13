@@ -61,6 +61,7 @@ static void __vlv_punit_put(struct drm_i915_private *i915)
 }
 
 void vlv_iosf_sb_get(struct drm_device *drm, unsigned long unit_mask)
+	__acquires(__vlv_iosf_sb_lock(drm))
 {
 	struct drm_i915_private *i915 = to_i915(drm);
 
@@ -68,11 +69,14 @@ void vlv_iosf_sb_get(struct drm_device *drm, unsigned long unit_mask)
 		__vlv_punit_get(i915);
 
 	mutex_lock(&i915->vlv_iosf_sb.lock);
+	__release(&i915->vlv_iosf_sb.lock);
+	__acquire(__vlv_iosf_sb_lock(drm));
 
 	i915->vlv_iosf_sb.locked_unit_mask |= unit_mask;
 }
 
 void vlv_iosf_sb_put(struct drm_device *drm, unsigned long unit_mask)
+	__releases(__vlv_iosf_sb_lock(drm))
 {
 	struct drm_i915_private *i915 = to_i915(drm);
 
@@ -80,7 +84,9 @@ void vlv_iosf_sb_put(struct drm_device *drm, unsigned long unit_mask)
 
 	drm_WARN_ON(drm, i915->vlv_iosf_sb.locked_unit_mask);
 
+	__acquire(&i915->vlv_iosf_sb.lock);
 	mutex_unlock(&i915->vlv_iosf_sb.lock);
+	__release(__vlv_iosf_sb_lock(drm));
 
 	if (unit_mask & BIT(VLV_IOSF_SB_PUNIT))
 		__vlv_punit_put(i915);

@@ -177,6 +177,7 @@ static struct fasync_struct *async_queue=NULL;
  */
 static inline int
 mptctl_syscall_down(MPT_ADAPTER *ioc, int nonblock)
+	__cond_acquires(0, &ioc->ioctl_cmds.mutex)
 {
 	int rc = 0;
 
@@ -2162,9 +2163,12 @@ mptctl_do_mpt_command (MPT_ADAPTER *ioc, struct mpt_ioctl_command karg, void __u
 	INITIALIZE_MGMT_STATUS(ioc->ioctl_cmds.status)
 	if (hdr->Function == MPI_FUNCTION_SCSI_TASK_MGMT) {
 
-		mutex_lock(&ioc->taskmgmt_cmds.mutex);
+		/* Conditionally held for TASK_MGMT; unlocked via function == TASK_MGMT below. */
+		context_unsafe(mutex_lock(&ioc->taskmgmt_cmds.mutex);
+			       __release(&ioc->taskmgmt_cmds.mutex));
 		if (mpt_set_taskmgmt_in_progress_flag(ioc) != 0) {
-			mutex_unlock(&ioc->taskmgmt_cmds.mutex);
+			/* Balances conditional mutex_lock() above. */
+			context_unsafe(mutex_unlock(&ioc->taskmgmt_cmds.mutex));
 			goto done_free_mem;
 		}
 
@@ -2182,7 +2186,8 @@ mptctl_do_mpt_command (MPT_ADAPTER *ioc, struct mpt_ioctl_command karg, void __u
 				    ioc->name, ioc, mf));
 				mpt_clear_taskmgmt_in_progress_flag(ioc);
 				rc = -ENODATA;
-				mutex_unlock(&ioc->taskmgmt_cmds.mutex);
+				/* Balances conditional mutex_lock() above. */
+				context_unsafe(mutex_unlock(&ioc->taskmgmt_cmds.mutex));
 				goto done_free_mem;
 			}
 		}
@@ -2201,7 +2206,8 @@ retry_wait:
 		    ioc->name, __func__));
 		if (ioc->ioctl_cmds.status & MPT_MGMT_STATUS_DID_IOCRESET) {
 			if (function == MPI_FUNCTION_SCSI_TASK_MGMT)
-				mutex_unlock(&ioc->taskmgmt_cmds.mutex);
+				/* Balances conditional mutex_lock() above. */
+				context_unsafe(mutex_unlock(&ioc->taskmgmt_cmds.mutex));
 			goto done_free_mem;
 		}
 		if (!timeleft) {
@@ -2210,7 +2216,8 @@ retry_wait:
 			       " function=0x%x\n",
 			       ioc->name, mpt_GetIocState(ioc, 0), function);
 			if (function == MPI_FUNCTION_SCSI_TASK_MGMT)
-				mutex_unlock(&ioc->taskmgmt_cmds.mutex);
+				/* Balances conditional mutex_lock() above. */
+				context_unsafe(mutex_unlock(&ioc->taskmgmt_cmds.mutex));
 			mptctl_timeout_expired(ioc, mf);
 			mf = NULL;
 		} else
@@ -2219,7 +2226,8 @@ retry_wait:
 	}
 
 	if (function == MPI_FUNCTION_SCSI_TASK_MGMT)
-		mutex_unlock(&ioc->taskmgmt_cmds.mutex);
+		/* Balances conditional mutex_lock() above. */
+		context_unsafe(mutex_unlock(&ioc->taskmgmt_cmds.mutex));
 
 
 	mf = NULL;

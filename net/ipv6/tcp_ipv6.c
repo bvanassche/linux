@@ -1390,6 +1390,7 @@ static struct sock *tcp_v6_syn_recv_sock(const struct sock *sk, struct sk_buff *
 					 bool *own_req,
 					 void (*opt_child_init)(struct sock *newsk,
 								const struct sock *sk))
+	__context_unsafe(/* conditional locking */)
 {
 	const struct ipv6_pinfo *np = tcp_inet6_sk(sk);
 	struct inet_request_sock *ireq;
@@ -1846,7 +1847,8 @@ lookup:
 			reqsk_put(req);
 			tcp_v6_restore_cb(skb);
 		} else {
-			drop_reason = tcp_child_process(sk, nsk, skb);
+			/* tcp_v6_syn_recv_sock() returns nsk with its lock held. */
+			drop_reason = context_unsafe(tcp_child_process(sk, nsk, skb));
 			if (drop_reason) {
 				enum sk_rst_reason rst_reason;
 
@@ -1909,8 +1911,11 @@ process:
 		ret = tcp_v6_do_rcv(sk, skb);
 	} else {
 		drop_reason = tcp_add_backlog(sk, skb);
-		if (drop_reason)
+		if (drop_reason) {
+			/* tcp_add_backlog() released sk->sk_lock.slock. */
+			__release(&sk->sk_lock.slock);
 			goto discard_and_relse;
+		}
 	}
 	bh_unlock_sock(sk);
 put_and_return:

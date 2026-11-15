@@ -1427,7 +1427,8 @@ static int usb_suspend_both(struct usb_device *udev, pm_message_t msg)
 		goto done;
 
 	usb_offload_set_pm_locked(udev, true);
-	if (msg.event == PM_EVENT_SUSPEND && usb_offload_check(udev)) {
+	/* PM core holds udev->dev.mutex for system PM_EVENT_SUSPEND. */
+	if (msg.event == PM_EVENT_SUSPEND && context_unsafe(usb_offload_check(udev))) {
 		dev_dbg(&udev->dev, "device offloaded, skip suspend.\n");
 		offload_active = true;
 	}
@@ -1552,7 +1553,8 @@ static int usb_resume_both(struct usb_device *udev, pm_message_t msg)
 	}
 	udev->can_submit = 1;
 	if (msg.event == PM_EVENT_RESUME)
-		offload_active = usb_offload_check(udev);
+		/* PM core holds udev->dev.mutex for system PM_EVENT_RESUME. */
+		offload_active = context_unsafe(usb_offload_check(udev));
 
 	/* Resume the device */
 	if (udev->state == USB_STATE_SUSPENDED || udev->reset_resume) {

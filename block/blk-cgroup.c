@@ -58,7 +58,7 @@ atomic_t blkcg_nr_congested __read_mostly = ATOMIC_INIT(0);
 
 static struct blkcg_policy *blkcg_policy[BLKCG_MAX_POLS];
 
-static LIST_HEAD(all_blkcgs);		/* protected by blkcg_pol_mutex */
+static LIST_HEAD_GUARDED(all_blkcgs, blkcg_pol_mutex);
 
 bool blkcg_debug_stats = false;
 

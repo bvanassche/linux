@@ -1046,7 +1046,6 @@ struct bfq_queue *bic_to_bfqq(struct bfq_io_cq *bic, bool is_sync,
 				unsigned int actuator_idx);
 void bic_set_bfqq(struct bfq_io_cq *bic, struct bfq_queue *bfqq, bool is_sync,
 				unsigned int actuator_idx);
-struct bfq_data *bic_to_bfqd(struct bfq_io_cq *bic);
 void bfq_pos_tree_add_move(struct bfq_data *bfqd, struct bfq_queue *bfqq);
 void bfq_weights_tree_add(struct bfq_queue *bfqq);
 void bfq_weights_tree_remove(struct bfq_queue *bfqq);
@@ -1082,7 +1081,8 @@ void bfqg_stats_update_avg_queue_size(struct bfq_group *bfqg);
 #endif
 
 void bfq_init_entity(struct bfq_entity *entity, struct bfq_group *bfqg);
-void bfq_bic_update_cgroup(struct bfq_io_cq *bic, struct bio *bio);
+void bfq_bic_update_cgroup(struct bfq_data *bfqd, struct bfq_io_cq *bic,
+			   struct bio *bio);
 void bfq_end_wr_async(struct bfq_data *bfqd);
 struct bfq_group *bfq_bio_bfqg(struct bfq_data *bfqd, struct bio *bio);
 struct blkcg_gq *bfqg_to_blkg(struct bfq_group *bfqg);

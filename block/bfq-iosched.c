@@ -5461,31 +5461,25 @@ static void bfq_exit_icq_bfqq(struct bfq_io_cq *bic, bool is_sync,
 	}
 }
 
-static void _bfq_exit_icq(struct bfq_io_cq *bic, unsigned int num_actuators)
+static void bfq_exit_icq(struct io_cq *icq)
 {
+	struct bfq_io_cq *bic = icq_to_bic(icq);
+	struct bfq_data *bfqd = bic_to_bfqd(bic);
 	struct bfq_iocq_bfqq_data *bfqq_data = bic->bfqq_data;
+	unsigned long flags;
 	unsigned int act_idx;
 
-	for (act_idx = 0; act_idx < num_actuators; act_idx++) {
+	if (WARN_ON_ONCE(!bfqd))
+		return;
+
+	spin_lock_irqsave(&bfqd->lock, flags);
+	for (act_idx = 0; act_idx < bfqd->num_actuators; act_idx++) {
 		if (bfqq_data[act_idx].stable_merge_bfqq)
 			bfq_put_stable_ref(bfqq_data[act_idx].stable_merge_bfqq);
 
 		bfq_exit_icq_bfqq(bic, true, act_idx);
 		bfq_exit_icq_bfqq(bic, false, act_idx);
 	}
-}
-
-static void bfq_exit_icq(struct io_cq *icq)
-{
-	struct bfq_io_cq *bic = icq_to_bic(icq);
-	struct bfq_data *bfqd = bic_to_bfqd(bic);
-	unsigned long flags;
-
-	if (WARN_ON_ONCE(!bfqd))
-		return;
-
-	spin_lock_irqsave(&bfqd->lock, flags);
-	_bfq_exit_icq(bic, bfqd->num_actuators);
 	spin_unlock_irqrestore(&bfqd->lock, flags);
 }
 

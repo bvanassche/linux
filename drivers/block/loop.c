@@ -1031,6 +1031,7 @@ out_putf:
 }
 
 static void __loop_clr_fd(struct gendisk *disk)
+	__must_hold(&disk->open_mutex)
 {
 	struct loop_device *lo = disk->private_data;
 	struct queue_limits lim;
@@ -1676,6 +1677,7 @@ static int lo_open(struct gendisk *disk, blk_mode_t mode)
 }
 
 static void lo_release(struct gendisk *disk)
+	__must_hold(&disk->open_mutex)
 {
 	struct loop_device *lo = disk->private_data;
 	bool need_clear = false;

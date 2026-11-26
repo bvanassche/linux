@@ -1294,6 +1294,14 @@ ifneq ($(KBUILD_CHECKSRC), 0)
   endif
 endif
 
+ifneq ($(KBUILD_CHECKSRC), 0)
+ifndef CONFIG_WARN_CONTEXT_ANALYSIS
+ifndef CONFIG_TRACE_BRANCH_PROFILING
+include $(srctree)/scripts/Makefile.context-analysis
+endif
+endif
+endif
+
 # Default kernel image to build when no specific target is given.
 # KBUILD_IMAGE may be overruled on the command line or
 # set in the environment

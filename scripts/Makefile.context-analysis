@@ -1,5 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0
 
-export CFLAGS_CONTEXT_ANALYSIS := -DWARN_CONTEXT_ANALYSIS	\
+context-analysis-flags := -DWARN_CONTEXT_ANALYSIS		\
 	-fexperimental-late-parse-attributes -Wthread-safety	\
 	-Wthread-safety-pointer -Wthread-safety-beta
+
+ifdef CONFIG_WARN_CONTEXT_ANALYSIS
+export CFLAGS_CONTEXT_ANALYSIS := $(context-analysis-flags)
+else ifneq ($(KBUILD_CHECKSRC), 0)
+ifeq ($(filter %coccicheck,$(CHECK)),)
+ifeq ($(shell echo '__has_attribute(__capability__) && __has_attribute(__overloadable__)' | $(CHECK) -E -P -x c - 2>/dev/null | grep -Eq '^[[:space:]]*1 && 1[[:space:]]*$$' && echo 'struct s { int x; };' | $(CHECK) $(context-analysis-flags) -Werror -fsyntax-only -x c - 2>/dev/null && echo y),y)
+export CHECKFLAGS_CONTEXT_ANALYSIS := $(context-analysis-flags)
+endif
+endif
+endif

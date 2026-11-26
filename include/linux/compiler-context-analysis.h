@@ -8,7 +8,8 @@
 
 #include <linux/err_defs.h>
 
-#if defined(WARN_CONTEXT_ANALYSIS) && !defined(__CHECKER__) && !defined(__GENKSYMS__)
+#if defined(WARN_CONTEXT_ANALYSIS) && __has_attribute(__capability__) && \
+	__has_attribute(__overloadable__) && !defined(__GENKSYMS__)
 
 # define __CONTEXT_ANALYSIS_ENABLED 1
 
@@ -22,10 +23,18 @@
 # define __acquires_shared_ctx_lock(...)	__attribute__((acquire_shared_capability(__VA_ARGS__)))
 # define __try_acquires_ctx_lock(ret, var)	__attribute__((try_acquire_capability(ret, var)))
 # define __try_acquires_shared_ctx_lock(ret, var) __attribute__((try_acquire_shared_capability(ret, var)))
-# define __try_acquires_ctx_lock_range(first, last, ...) \
+# if __has_attribute(try_acquire_capability_range)
+#  define __try_acquires_ctx_lock_range(first, last, ...) \
 	__attribute__((try_acquire_capability_range(first, last, __VA_ARGS__)))
-# define __try_acquires_shared_ctx_lock_range(first, last, ...) \
+# else
+#  define __try_acquires_ctx_lock_range(first, last, ...)
+# endif
+# if __has_attribute(try_acquire_shared_capability_range)
+#  define __try_acquires_shared_ctx_lock_range(first, last, ...) \
 	__attribute__((try_acquire_shared_capability_range(first, last, __VA_ARGS__)))
+# else
+#  define __try_acquires_shared_ctx_lock_range(first, last, ...)
+# endif
 # define __releases_ctx_lock(...)		__attribute__((release_capability(__VA_ARGS__)))
 # define __releases_shared_ctx_lock(...)	__attribute__((release_shared_capability(__VA_ARGS__)))
 # define __returns_ctx_lock(var)		__attribute__((lock_returned(var)))

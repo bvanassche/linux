@@ -33,6 +33,29 @@ numerous false positive warnings currently and is *not* generally recommended::
 
     CONFIG_WARN_CONTEXT_ANALYSIS_ALL=y
 
+Using an External Checker (`CHECK`)
+-----------------------------------
+
+Context analysis can also be run via an external static checker invoked
+with ``make C=1`` or ``make C=2`` (for example, a ``CHECK`` tool that
+implements the required context analysis attributes) when
+``CONFIG_WARN_CONTEXT_ANALYSIS`` is disabled (such as on GCC builds).
+Kbuild probes ``$(CHECK)`` at build time in
+``scripts/Makefile.context-analysis`` and automatically passes the
+context-analysis flags to ``$(CHECK)`` for opted-in translation units::
+
+    make C=1 CHECK=/path/to/checker
+
+To run context analysis via ``$(CHECK)`` across all kernel objects even
+when ``CONFIG_WARN_CONTEXT_ANALYSIS_ALL`` is not set (for example, on
+GCC builds), pass ``CHECK_CONTEXT_ANALYSIS_ALL=y``::
+
+    make C=1 CHECK=/path/to/checker CHECK_CONTEXT_ANALYSIS_ALL=y
+
+Additional or overriding checker flags can be passed via ``CF=``::
+
+    make C=1 CHECK=/path/to/checker CF=-Wno-thread-safety
+
 Programming Model
 -----------------
 

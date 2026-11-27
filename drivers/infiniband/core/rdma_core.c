@@ -302,8 +302,10 @@ static struct ib_uobject *alloc_uobj(struct uverbs_attr_bundle *attrs,
 	struct ib_uobject *uobj;
 
 	if (!attrs->context) {
-		struct ib_ucontext *ucontext =
-			ib_uverbs_get_ucontext_file(ufile);
+		struct ib_ucontext *ucontext;
+
+		/* Caller holds ufile->device->disassociate_srcu. */
+		ucontext = context_unsafe(ib_uverbs_get_ucontext_file(ufile));
 
 		if (IS_ERR(ucontext))
 			return ERR_CAST(ucontext);

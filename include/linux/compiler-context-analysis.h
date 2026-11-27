@@ -126,26 +126,42 @@
  * Note: The implementation defines several helper functions that can acquire
  * and release the context lock.
  */
-# define context_lock_struct(name, ...)									\
-	struct __ctx_lock_type(name) __VA_ARGS__ name;							\
-	static __always_inline void __acquire_ctx_lock(const struct name *var)				\
-		__attribute__((overloadable)) __no_context_analysis __acquires_ctx_lock(var) { }	\
-	static __always_inline void __acquire_shared_ctx_lock(const struct name *var)			\
-		__attribute__((overloadable)) __no_context_analysis __acquires_shared_ctx_lock(var) { } \
-	static __always_inline bool __try_acquire_ctx_lock(const struct name *var, bool ret)		\
-		__attribute__((overloadable)) __no_context_analysis __try_acquires_ctx_lock(1, var)	\
-	{ return ret; }											\
-	static __always_inline bool __try_acquire_shared_ctx_lock(const struct name *var, bool ret)	\
-		__attribute__((overloadable)) __no_context_analysis __try_acquires_shared_ctx_lock(1, var) \
-	{ return ret; }											\
-	static __always_inline void __release_ctx_lock(const struct name *var)				\
-		__attribute__((overloadable)) __no_context_analysis __releases_ctx_lock(var) { }	\
-	static __always_inline void __release_shared_ctx_lock(const struct name *var)			\
-		__attribute__((overloadable)) __no_context_analysis __releases_shared_ctx_lock(var) { } \
-	static __always_inline void __assume_ctx_lock(const struct name *var)				\
-		__attribute__((overloadable)) __assumes_ctx_lock(var) { }				\
-	static __always_inline void __assume_shared_ctx_lock(const struct name *var)			\
-		__attribute__((overloadable)) __assumes_shared_ctx_lock(var) { }			\
+# define __context_lock_struct_fns(type)							\
+	static __always_inline void __acquire_ctx_lock(type var)				\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__acquires_ctx_lock(var) { }							\
+	static __always_inline void __acquire_shared_ctx_lock(type var)				\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__acquires_shared_ctx_lock(var) { }						\
+	static __always_inline bool __try_acquire_ctx_lock(type var, bool ret)			\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__try_acquires_ctx_lock(1, var) { return ret; }					\
+	static __always_inline bool __try_acquire_shared_ctx_lock(type var, bool ret)		\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__try_acquires_shared_ctx_lock(1, var) { return ret; }				\
+	static __always_inline void __release_ctx_lock(type var)				\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__releases_ctx_lock(var) { }							\
+	static __always_inline void __release_shared_ctx_lock(type var)				\
+		__attribute__((overloadable)) __no_context_analysis				\
+		__releases_shared_ctx_lock(var) { }						\
+	static __always_inline void __assume_ctx_lock(type var)					\
+		__attribute__((overloadable)) __assumes_ctx_lock(var) { }			\
+	static __always_inline void __assume_shared_ctx_lock(type var)				\
+		__attribute__((overloadable)) __assumes_shared_ctx_lock(var) { }
+
+# if defined(__CHECKER__) && __has_attribute(force)
+#  define __context_lock_struct_checker_fns(name)		\
+	__context_lock_struct_fns(const struct name __percpu *)	\
+	__context_lock_struct_fns(const struct name __rcu *)
+# else
+#  define __context_lock_struct_checker_fns(name)
+# endif
+
+# define context_lock_struct(name, ...)			\
+	struct __ctx_lock_type(name) __VA_ARGS__ name;	\
+	__context_lock_struct_fns(const struct name *)	\
+	__context_lock_struct_checker_fns(name)		\
 	struct name
 
 /**

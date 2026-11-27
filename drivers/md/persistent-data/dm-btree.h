@@ -16,7 +16,7 @@ struct dm_transaction_manager;
 /*
  * Annotations used to check on-disk metadata is handled as little-endian.
  */
-#ifdef __CHECKER__
+#if defined(__CHECKER__) && !defined(__CONTEXT_ANALYSIS_ENABLED)
 #  define __dm_written_to_disk(x) __releases(x)
 #  define __dm_reads_from_disk(x) __acquires(x)
 #  define __dm_bless_for_disk(x) __acquire(x)

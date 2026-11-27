@@ -17,34 +17,6 @@
 #include <linux/types.h>
 #include <linux/vmalloc.h>
 
-#define SKIP(cond, reason)		do {			\
-	if (cond) {						\
-		kunit_skip(test, reason);			\
-		return;						\
-	}							\
-} while (0)
-
-/*
- * Clang 11 and earlier generate unwanted libcalls for signed output
- * on unsigned input.
- */
-#if defined(CONFIG_CC_IS_CLANG) && __clang_major__ <= 11
-# define SKIP_SIGN_MISMATCH(t)	SKIP(t, "Clang 11 unwanted libcalls")
-#else
-# define SKIP_SIGN_MISMATCH(t)	do { } while (0)
-#endif
-
-/*
- * Clang 13 and earlier generate unwanted libcalls for 64-bit tests on
- * 32-bit hosts.
- */
-#if defined(CONFIG_CC_IS_CLANG) && __clang_major__ <= 13 &&	\
-    BITS_PER_LONG != 64
-# define SKIP_64_ON_32(t)	SKIP(t, "Clang 13 unwanted libcalls")
-#else
-# define SKIP_64_ON_32(t)	do { } while (0)
-#endif
-
 #define DEFINE_TEST_ARRAY_TYPED(t1, t2, t)			\
 	static const struct test_ ## t1 ## _ ## t2 ## __ ## t {	\
 		t1 a;						\
@@ -340,12 +312,6 @@ static void do_test_ ## n(struct kunit *test, const struct test_ ## n *p) \
 									\
 static void n ## _overflow_test(struct kunit *test) {			\
 	unsigned i;							\
-									\
-	SKIP_64_ON_32(__same_type(t, u64));				\
-	SKIP_64_ON_32(__same_type(t, s64));				\
-	SKIP_SIGN_MISMATCH(__same_type(n ## _tests[0].a, u32) &&	\
-			   __same_type(n ## _tests[0].b, u32) &&	\
-			   __same_type(n ## _tests[0].sum, int));	\
 									\
 	for (i = 0; i < ARRAY_SIZE(n ## _tests); ++i)			\
 		do_test_ ## n(test, &n ## _tests[i]);			\

@@ -256,6 +256,30 @@ extern int /* __must_check */ ww_mutex_lock(struct ww_mutex *lock, struct ww_acq
 	__must_hold(ctx);
 
 /**
+ * ww_mutex_lock_noctx - acquire a single w/w mutex without a context
+ * @lock: the mutex to be acquired
+ *
+ * Lock the w/w mutex exclusively for this task without a &struct
+ * ww_acquire_ctx. Because no acquire context is passed, deadlock detection
+ * is not performed and this call cannot fail.
+ *
+ * Must not be nested with another single lock or mixed with an active
+ * &struct ww_acquire_ctx of the same class, as that can deadlock.
+ *
+ * A mutex acquired with this function must be released with
+ * ww_mutex_unlock().
+ */
+static inline void ww_mutex_lock_noctx(struct ww_mutex *lock)
+	__acquires(lock)
+	__acquires(&lock->base)
+	__no_context_analysis
+{
+	int ret = ww_mutex_lock(lock, NULL);
+
+	(void)ret;
+}
+
+/**
  * ww_mutex_lock_interruptible - acquire the w/w mutex, interruptible
  * @lock: the mutex to be acquired
  * @ctx: w/w acquire context

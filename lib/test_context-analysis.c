@@ -568,6 +568,10 @@ struct test_ww_mutex_data {
 
 static void __used test_ww_mutex_lock_noctx(struct test_ww_mutex_data *d)
 {
+	ww_mutex_lock_noctx(&d->mtx);
+	d->counter++;
+	ww_mutex_unlock(&d->mtx);
+
 	if (!ww_mutex_lock(&d->mtx, NULL)) {
 		d->counter++;
 		ww_mutex_unlock(&d->mtx);

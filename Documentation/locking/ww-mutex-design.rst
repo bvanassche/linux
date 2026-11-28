@@ -97,8 +97,8 @@ Furthermore there are three different class of w/w lock acquire functions:
     slowpath until the contended lock can be acquired).
 
 * Functions to only acquire a single w/w mutex, which results in the exact same
-  semantics as a normal mutex. This is done by calling ww_mutex_lock with a NULL
-  context.
+  semantics as a normal mutex. This is done by calling ww_mutex_lock_noctx()
+  (or ww_mutex_lock() with a NULL context).
 
   Again this is not strictly required. But often you only want to acquire a
   single lock in which case it's pointless to set up an acquire context (and so

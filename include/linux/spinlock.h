@@ -194,8 +194,10 @@ static inline int do_raw_spin_trylock(raw_spinlock_t *lock)
 {
 	int ret = arch_spin_trylock(&(lock)->raw_lock);
 
-	if (ret)
+	if (ret) {
 		mmiowb_spin_lock();
+		__acquire(lock);
+	}
 
 	return ret;
 }

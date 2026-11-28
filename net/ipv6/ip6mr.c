@@ -450,10 +450,8 @@ static void *ip6mr_vif_seq_start(struct seq_file *seq, loff_t *pos)
 
 	rcu_read_lock();
 	mrt = __ip6mr_get_table(net, RT6_TABLE_DFLT);
-	if (!mrt) {
-		rcu_read_unlock();
+	if (!mrt)
 		return ERR_PTR(-ENOENT);
-	}
 
 	iter->mrt = mrt;
 

@@ -329,20 +329,44 @@ static inline void dma_resv_reset_max_fences(struct dma_resv *obj) {}
  *
  * As the reservation object may be locked by multiple parties in an
  * undefined order, a #ww_acquire_ctx is passed to unwind if a cycle
- * is detected. See ww_mutex_lock() and ww_acquire_init(). A reservation
- * object may be locked by itself by passing NULL as @ctx.
+ * is detected. See ww_mutex_lock() and ww_acquire_init(). To lock a single
+ * reservation object without a context, use dma_resv_lock_single() (or pass
+ * NULL as @ctx).
  *
  * When a die situation is indicated by returning -EDEADLK all locks held by
  * @ctx must be unlocked and then dma_resv_lock_slow() called on @obj.
  *
  * Unlocked by calling dma_resv_unlock().
  *
- * See also dma_resv_lock_interruptible() for the interruptible variant.
+ * See also dma_resv_lock_single() and dma_resv_lock_interruptible().
  */
 static inline int dma_resv_lock(struct dma_resv *obj,
 				struct ww_acquire_ctx *ctx)
+	__cond_acquires(0, &obj->lock)
+	__cond_acquires(0, &obj->lock.base)
+	__must_hold(ctx)
 {
 	return ww_mutex_lock(&obj->lock, ctx);
+}
+
+/**
+ * dma_resv_lock_single - lock a single reservation object without a context
+ * @obj: the reservation object
+ *
+ * Locks the reservation object for exclusive access and modification without a
+ * #ww_acquire_ctx. Because no acquire context is provided, this call cannot
+ * fail with -EDEADLK or -EALREADY.
+ *
+ * Must not be nested with another single lock or mixed with an active
+ * #ww_acquire_ctx of the reservation class, as that can deadlock.
+ *
+ * Unlocked by calling dma_resv_unlock().
+ */
+static inline void dma_resv_lock_single(struct dma_resv *obj)
+	__acquires(&obj->lock)
+	__acquires(&obj->lock.base)
+{
+	ww_mutex_lock_noctx(&obj->lock);
 }
 
 /**
@@ -368,6 +392,9 @@ static inline int dma_resv_lock(struct dma_resv *obj,
  */
 static inline int dma_resv_lock_interruptible(struct dma_resv *obj,
 					      struct ww_acquire_ctx *ctx)
+	__cond_acquires(0, &obj->lock)
+	__cond_acquires(0, &obj->lock.base)
+	__must_hold(ctx)
 {
 	return ww_mutex_lock_interruptible(&obj->lock, ctx);
 }
@@ -385,6 +412,9 @@ static inline int dma_resv_lock_interruptible(struct dma_resv *obj,
  */
 static inline void dma_resv_lock_slow(struct dma_resv *obj,
 				      struct ww_acquire_ctx *ctx)
+	__acquires(&obj->lock)
+	__acquires(&obj->lock.base)
+	__must_hold(ctx)
 {
 	ww_mutex_lock_slow(&obj->lock, ctx);
 }
@@ -401,6 +431,9 @@ static inline void dma_resv_lock_slow(struct dma_resv *obj,
  */
 static inline int dma_resv_lock_slow_interruptible(struct dma_resv *obj,
 						   struct ww_acquire_ctx *ctx)
+	__cond_acquires(0, &obj->lock)
+	__cond_acquires(0, &obj->lock.base)
+	__must_hold(ctx)
 {
 	return ww_mutex_lock_slow_interruptible(&obj->lock, ctx);
 }
@@ -420,6 +453,8 @@ static inline int dma_resv_lock_slow_interruptible(struct dma_resv *obj,
  * Returns true if the lock was acquired, false otherwise.
  */
 static inline bool __must_check dma_resv_trylock(struct dma_resv *obj)
+	__cond_acquires(true, &obj->lock)
+	__cond_acquires(true, &obj->lock.base)
 {
 	return ww_mutex_trylock(&obj->lock, NULL);
 }
@@ -459,6 +494,8 @@ static inline struct ww_acquire_ctx *dma_resv_locking_ctx(struct dma_resv *obj)
  * Unlocks the reservation object following exclusive access.
  */
 static inline void dma_resv_unlock(struct dma_resv *obj)
+	__releases(&obj->lock)
+	__releases(&obj->lock.base)
 {
 	dma_resv_reset_max_fences(obj);
 	ww_mutex_unlock(&obj->lock);

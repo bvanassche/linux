@@ -3175,10 +3175,8 @@ static void *ipmr_vif_seq_start(struct seq_file *seq, loff_t *pos)
 
 	rcu_read_lock();
 	mrt = __ipmr_get_table(net, RT_TABLE_DEFAULT);
-	if (!mrt) {
-		rcu_read_unlock();
+	if (!mrt)
 		return ERR_PTR(-ENOENT);
-	}
 
 	iter->mrt = mrt;
 

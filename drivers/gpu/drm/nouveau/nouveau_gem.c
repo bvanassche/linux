@@ -532,6 +532,7 @@ retry:
 			struct nouveau_vma *vma = nouveau_vma_find(nvbo, vmm);
 			if (!vma) {
 				NV_PRINTK(err, cli, "vma not found!\n");
+				ttm_bo_unreserve(&nvbo->bo);
 				drm_gem_object_put(gem);
 				ret = -EINVAL;
 				break;

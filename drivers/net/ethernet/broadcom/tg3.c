@@ -12569,7 +12569,7 @@ static int tg3_set_ringparam(struct net_device *dev,
 		irq_sync = 1;
 	}
 
-	netdev_lock(dev);
+	netdev_lock(tp->dev);
 	tg3_full_lock(tp, irq_sync);
 
 	tp->rx_pending = ering->rx_pending;
@@ -12598,7 +12598,7 @@ static int tg3_set_ringparam(struct net_device *dev,
 	}
 
 	tg3_full_unlock(tp);
-	netdev_unlock(dev);
+	netdev_unlock(tp->dev);
 
 	if (irq_sync && !err)
 		tg3_phy_start(tp);
@@ -12680,7 +12680,7 @@ static int tg3_set_pauseparam(struct net_device *dev, struct ethtool_pauseparam 
 			irq_sync = 1;
 		}
 
-		netdev_lock(dev);
+		netdev_lock(tp->dev);
 		tg3_full_lock(tp, irq_sync);
 
 		if (epause->autoneg)
@@ -12710,7 +12710,7 @@ static int tg3_set_pauseparam(struct net_device *dev, struct ethtool_pauseparam 
 		}
 
 		tg3_full_unlock(tp);
-		netdev_unlock(dev);
+		netdev_unlock(tp->dev);
 	}
 
 	tp->phy_flags |= TG3_PHYFLG_USER_CONFIGURED;
@@ -13903,7 +13903,7 @@ static void tg3_self_test(struct net_device *dev, struct ethtool_test *etest,
 			data[TG3_INTERRUPT_TEST] = 1;
 		}
 
-		netdev_lock(dev);
+		netdev_lock(tp->dev);
 		tg3_full_lock(tp, 0);
 
 		tg3_halt(tp, RESET_KIND_SHUTDOWN, 1);
@@ -13915,7 +13915,7 @@ static void tg3_self_test(struct net_device *dev, struct ethtool_test *etest,
 		}
 
 		tg3_full_unlock(tp);
-		netdev_unlock(dev);
+		netdev_unlock(tp->dev);
 
 		if (irq_sync && !err2)
 			tg3_phy_start(tp);
@@ -14349,7 +14349,7 @@ static int tg3_change_mtu(struct net_device *dev, int new_mtu)
 
 	tg3_set_mtu(dev, tp, new_mtu);
 
-	netdev_lock(dev);
+	netdev_lock(tp->dev);
 	tg3_full_lock(tp, 1);
 
 	tg3_halt(tp, RESET_KIND_SHUTDOWN, 1);
@@ -14369,7 +14369,7 @@ static int tg3_change_mtu(struct net_device *dev, int new_mtu)
 		tg3_netif_start(tp);
 
 	tg3_full_unlock(tp);
-	netdev_unlock(dev);
+	netdev_unlock(tp->dev);
 
 	if (!err)
 		tg3_phy_start(tp);
@@ -18251,7 +18251,7 @@ static int tg3_resume(struct device *device)
 
 	netif_device_attach(dev);
 
-	netdev_lock(dev);
+	netdev_lock(tp->dev);
 	tg3_full_lock(tp, 0);
 
 	tg3_ape_driver_state_change(tp, RESET_KIND_INIT);
@@ -18268,7 +18268,7 @@ static int tg3_resume(struct device *device)
 
 out:
 	tg3_full_unlock(tp);
-	netdev_unlock(dev);
+	netdev_unlock(tp->dev);
 
 	if (!err)
 		tg3_phy_start(tp);
@@ -18469,14 +18469,14 @@ static void tg3_io_resume(struct pci_dev *pdev)
 	if (!netdev || !netif_running(netdev))
 		goto done;
 
-	netdev_lock(netdev);
+	netdev_lock(tp->dev);
 	tg3_full_lock(tp, 0);
 	tg3_ape_driver_state_change(tp, RESET_KIND_INIT);
 	tg3_flag_set(tp, INIT_COMPLETE);
 	err = tg3_restart_hw(tp, true);
 	if (err) {
 		tg3_full_unlock(tp);
-		netdev_unlock(netdev);
+		netdev_unlock(tp->dev);
 		netdev_err(netdev, "Cannot restart hardware after reset.\n");
 		goto done;
 	}
@@ -18488,7 +18488,7 @@ static void tg3_io_resume(struct pci_dev *pdev)
 	tg3_netif_start(tp);
 
 	tg3_full_unlock(tp);
-	netdev_unlock(netdev);
+	netdev_unlock(tp->dev);
 
 	tg3_phy_start(tp);
 

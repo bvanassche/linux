@@ -98,12 +98,13 @@ int fpga_region_program_fpga(struct fpga_region *region)
 {
 	struct device *dev = &region->dev;
 	struct fpga_image_info *info = region->info;
+	struct fpga_region *r;
 	int ret;
 
-	region = fpga_region_get(region);
-	if (IS_ERR(region)) {
+	r = fpga_region_get(region);
+	if (IS_ERR(r)) {
 		dev_err(dev, "failed to get FPGA region\n");
-		return PTR_ERR(region);
+		return PTR_ERR(r);
 	}
 
 	ret = fpga_mgr_lock(region->mgr);

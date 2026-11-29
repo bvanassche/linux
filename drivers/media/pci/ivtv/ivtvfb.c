@@ -196,7 +196,9 @@ static int ivtvfb_get_framebuffer(struct ivtv *itv, u32 *fbbase,
 	u32 data[CX2341X_MBOX_MAX_DATA];
 	int rc;
 
+	mutex_lock(&itv->serialize_lock);
 	ivtv_firmware_check(itv, "ivtvfb_get_framebuffer");
+	mutex_unlock(&itv->serialize_lock);
 	rc = ivtv_vapi_result(itv, data, CX2341X_OSD_GET_FRAMEBUFFER, 0);
 	*fbbase = data[0];
 	*fblength = data[1];
@@ -851,7 +853,9 @@ static int ivtvfb_set_par(struct fb_info *info)
 	rc = ivtvfb_set_var(itv, &info->var);
 	ivtvfb_pan_display(&info->var, info);
 	ivtvfb_get_fix(itv, &info->fix);
+	mutex_lock(&itv->serialize_lock);
 	ivtv_firmware_check(itv, "ivtvfb_set_par");
+	mutex_unlock(&itv->serialize_lock);
 	return rc;
 }
 

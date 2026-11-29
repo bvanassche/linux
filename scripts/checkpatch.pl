@@ -556,6 +556,7 @@ our $Attribute	= qr{
 			____cacheline_aligned_in_smp|
 			____cacheline_internodealigned_in_smp|
 			__weak|
+			__no_context_analysis|
 			__alloc_size\s*\(\s*\d+\s*(?:,\s*\d+\s*)?\)
 		  }x;
 our $Modifier;
@@ -1110,6 +1111,11 @@ our $Typecast	= qr{\s*(\(\s*$NonptrType\s*\)){0,1}\s*};
 # Any use must be runtime checked with $^V
 
 our $balanced_parens = qr/(\((?:[^\(\)]++|(?-1))*\))/;
+our $ContextAnalysisAttr = qr{
+			__(?:acquires|releases|must_hold|must_not_hold|
+			     cond_acquires|cond_releases|context_unsafe)
+			(?:_shared)?(?:_range|_err_ptr)?\s*$balanced_parens
+		  }x;
 our $LvalOrFunc	= qr{((?:[\&\*]\s*)?$Lval)\s*($balanced_parens{0,1})\s*};
 our $FuncArg = qr{$Typecast{0,1}($LvalOrFunc|$Constant|$String)};
 
@@ -4213,6 +4219,8 @@ sub process {
 			      $sl =~ /^\+\s+(?:$|[\{\}\.\#\"\?\:\(\[])/ ||
 			# bitfield continuation
 			      $sl =~ /^\+\s+$Ident\s*:\s*\d+\s*[,;]/ ||
+			# context-analysis function attributes following declarations
+			      $sl =~ /^\+\s+$ContextAnalysisAttr/ ||
 			# other possible extensions of declaration lines
 			      $sl =~ /^\+\s+\(?\s*(?:$Compare|$Assignment|$Operators)/)) {
 				if (WARN("LINE_SPACING",
@@ -7289,14 +7297,18 @@ sub process {
 
 # check for function declarations that have arguments without identifier names
 		if (defined $stat &&
-		    $stat =~ /^.\s*(?:extern\s+)?$Type\s*(?:$Ident|\(\s*\*\s*$Ident\s*\))\s*\(\s*([^{]+)\s*\)\s*;/s &&
-		    $1 ne "void") {
-			my $args = trim($1);
-			while ($args =~ m/\s*($Type\s*(?:$Ident|\(\s*\*\s*$Ident?\s*\)\s*$balanced_parens)?)/g) {
-				my $arg = trim($1);
-				if ($arg =~ /^$Type$/ && $arg !~ /enum\s+$Ident$/) {
-					WARN("FUNCTION_ARGUMENTS",
-					     "function definition argument '$arg' should also have an identifier name\n" . $herecurr);
+		    $stat =~ /^.\s*(?:extern\s+)?$Type\s*(?:$Ident|\(\s*\*\s*$Ident\s*\))\s*$balanced_parens(?:\s*(?:$ContextAnalysisAttr|$Attribute))*\s*;/s) {
+			my $args = $1;
+			$args =~ s/^\(\s*//;
+			$args =~ s/\s*\)$//;
+			$args = trim($args);
+			if ($args ne "" && $args ne "void") {
+				while ($args =~ m/\s*($Type\s*(?:$Ident|\(\s*\*\s*$Ident?\s*\)\s*$balanced_parens)?)/g) {
+					my $arg = trim($1);
+					if ($arg =~ /^$Type$/ && $arg !~ /enum\s+$Ident$/) {
+						WARN("FUNCTION_ARGUMENTS",
+						     "function definition argument '$arg' should also have an identifier name\n" . $herecurr);
+					}
 				}
 			}
 		}

@@ -2393,7 +2393,9 @@ const struct v4l2_subscribed_event_ops uvc_ctrl_sub_ev_ops = {
  */
 int uvc_ctrl_begin(struct uvc_video_chain *chain)
 {
-	return mutex_lock_interruptible(&chain->ctrl_mutex) ? -ERESTARTSYS : 0;
+	if (mutex_lock_interruptible(&chain->ctrl_mutex) < 0)
+		return -ERESTARTSYS;
+	return 0;
 }
 
 /*

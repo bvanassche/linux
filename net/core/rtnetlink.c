@@ -231,10 +231,10 @@ int rtnl_net_lock_killable(struct net *net)
 {
 	int ret = rtnl_lock_killable();
 
-	if (!ret)
-		__rtnl_net_lock(net);
-
-	return ret;
+	if (ret < 0)
+		return ret;
+	__rtnl_net_lock(net);
+	return 0;
 }
 
 static int rtnl_net_cmp_locks(const struct net *net_a, const struct net *net_b)

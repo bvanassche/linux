@@ -87,7 +87,7 @@ create_spin_counter(struct intel_engine_cs *engine,
 
 	err = i915_vma_pin(vma, 0, 0, PIN_USER);
 	if (err)
-		goto err_unlock;
+		goto err_put;
 
 	i915_vma_lock(vma);
 
@@ -141,7 +141,6 @@ create_spin_counter(struct intel_engine_cs *engine,
 
 err_unpin:
 	i915_vma_unpin(vma);
-err_unlock:
 	i915_vma_unlock(vma);
 err_put:
 	i915_gem_object_put(obj);

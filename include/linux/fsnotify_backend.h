@@ -19,6 +19,7 @@
 #include <linux/atomic.h>
 #include <linux/user_namespace.h>
 #include <linux/refcount.h>
+#include <linux/srcu.h>
 #include <linux/mempool.h>
 #include <linux/sched/mm.h>
 
@@ -134,6 +135,9 @@ struct fsnotify_fname;
 struct fsnotify_iter_info;
 
 struct mem_cgroup;
+
+/* Declared here for context-analysis annotations only. */
+extern struct srcu_struct fsnotify_mark_srcu;
 
 /*
  * Each group much define these ops.  The fsnotify infrastructure will call

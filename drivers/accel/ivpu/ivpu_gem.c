@@ -34,9 +34,9 @@ static inline void ivpu_dbg_bo(struct ivpu_device *vdev, struct ivpu_bo *bo, con
 		 drm_gem_is_imported(&bo->base.base));
 }
 
-static inline int ivpu_bo_lock(struct ivpu_bo *bo)
+static inline void ivpu_bo_lock(struct ivpu_bo *bo)
 {
-	return dma_resv_lock(bo->base.base.resv, NULL);
+	dma_resv_lock_single(bo->base.base.resv);
 }
 
 static inline void ivpu_bo_unlock(struct ivpu_bo *bo)

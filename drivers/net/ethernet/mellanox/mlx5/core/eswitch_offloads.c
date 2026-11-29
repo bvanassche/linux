@@ -4377,12 +4377,15 @@ int mlx5_eswitch_block_mode(struct mlx5_core_dev *dev, bool check_users)
 		return 0;
 
 	/* Temporary reservations may reuse tables while TC users exist. */
-	if (check_users)
+	if (check_users) {
 		err = mlx5_esw_try_lock(esw);
-	else
+		if (err < 0)
+			return err;
+	} else {
 		err = mlx5_esw_lock(esw);
-	if (err < 0)
-		return err;
+		if (err < 0)
+			return err;
+	}
 
 	esw->offloads.num_block_mode++;
 	mlx5_esw_unlock(esw);
@@ -4728,7 +4731,7 @@ int mlx5_eswitch_block_encap(struct mlx5_core_dev *dev, bool from_fdb)
 		return 1;
 
 	ret = mlx5_esw_lock(esw);
-	if (ret)
+	if (ret < 0)
 		return ret;
 
 	encap = esw->offloads.encap;

@@ -44,7 +44,9 @@ void codetag_lock_module_list(struct codetag_type *cttype)
 
 bool codetag_trylock_module_list(struct codetag_type *cttype)
 {
-	return down_read_trylock(&cttype->mod_lock) != 0;
+	if (!down_read_trylock(&cttype->mod_lock))
+		return false;
+	return true;
 }
 
 void codetag_unlock_module_list(struct codetag_type *cttype)

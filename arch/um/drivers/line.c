@@ -302,15 +302,14 @@ static int line_activate(struct tty_port *port, struct tty_struct *tty)
 	return 0;
 }
 
-static void unregister_winch(struct tty_struct *tty);
+static void unregister_winch(struct tty_port *port);
 
 static void line_destruct(struct tty_port *port)
 {
-	struct tty_struct *tty = tty_port_tty_get(port);
-	struct line *line = tty->driver_data;
+	struct line *line = container_of(port, struct line, port);
 
 	if (line->sigio) {
-		unregister_winch(tty);
+		unregister_winch(port);
 		line->sigio = 0;
 	}
 }
@@ -709,24 +708,21 @@ void register_winch_irq(int fd, int tty_fd, int pid, struct tty_port *port,
 		free_stack(stack, 0);
 }
 
-static void unregister_winch(struct tty_struct *tty)
+static void unregister_winch(struct tty_port *port)
 {
 	struct list_head *ele, *next;
 	struct winch *winch;
-	struct tty_struct *wtty;
 
 	spin_lock(&winch_handler_lock);
 
 	list_for_each_safe(ele, next, &winch_handlers) {
 		winch = list_entry(ele, struct winch, list);
-		wtty = tty_port_tty_get(winch->port);
-		if (wtty == tty) {
+		if (winch->port == port) {
 			list_del(&winch->list);
 			spin_unlock(&winch_handler_lock);
 			free_winch(winch);
 			return;
 		}
-		tty_kref_put(wtty);
 	}
 	spin_unlock(&winch_handler_lock);
 }

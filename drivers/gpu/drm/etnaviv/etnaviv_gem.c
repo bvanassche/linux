@@ -449,16 +449,13 @@ static void etnaviv_gem_describe(struct drm_gem_object *obj, struct seq_file *m)
 	struct etnaviv_gem_object *etnaviv_obj = to_etnaviv_bo(obj);
 	struct dma_resv *robj = obj->resv;
 	unsigned long off = drm_vma_node_start(&obj->vma_node);
-	int r;
 
 	seq_printf(m, "%08x: %c %2d (%2d) %08lx %p %zd\n",
 			etnaviv_obj->flags, is_active(etnaviv_obj) ? 'A' : 'I',
 			obj->name, kref_read(&obj->refcount),
 			off, etnaviv_obj->vaddr, obj->size);
 
-	r = dma_resv_lock(robj, NULL);
-	if (r)
-		return;
+	dma_resv_lock_single(robj);
 
 	dma_resv_describe(robj, m);
 	dma_resv_unlock(robj);

@@ -437,10 +437,15 @@ static inline void mr_mfc_seq_stop(struct seq_file *seq, void *v)
 	struct mr_mfc_iter *it = seq->private;
 	struct mr_table *mrt = it->mrt;
 
+	if (!it->cache)
+		return;
+
 	if (it->cache == &mrt->mfc_unres_queue)
 		spin_unlock_bh(it->lock);
 	else if (it->cache == &mrt->mfc_cache_list)
 		rcu_read_unlock();
+
+	it->cache = NULL;
 }
 #else
 static inline void *mr_vif_seq_idx(struct net *net, struct mr_vif_iter *iter,

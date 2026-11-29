@@ -228,7 +228,7 @@ impl<T: DriverGpuVm> GpuVmBoAlloc<T> {
             let resv_lock = ret.gpuvm().raw_resv();
             // TODO: Use a proper lock guard here once a dma_resv lock abstraction exists.
             // SAFETY: The GPUVM is still alive, so its resv lock is too.
-            unsafe { bindings::dma_resv_lock(resv_lock, ptr::null_mut()) };
+            unsafe { bindings::dma_resv_lock_single(resv_lock) };
             // SAFETY: We hold the GPUVMs resv lock.
             unsafe { bindings::drm_gpuvm_bo_extobj_add(ptr) };
             // SAFETY: We took the lock, so we can unlock it.

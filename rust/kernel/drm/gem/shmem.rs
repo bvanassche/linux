@@ -407,7 +407,7 @@ impl<'a, T: DriverObject> DmaResvGuard<'a, T> {
     #[inline]
     fn new(obj: &'a Object<T>) -> Self {
         // SAFETY: This lock is initialized throughout the lifetime of `object`.
-        unsafe { bindings::dma_resv_lock(obj.raw_dma_resv(), ptr::null_mut()) };
+        unsafe { bindings::dma_resv_lock_single(obj.raw_dma_resv()) };
 
         Self(obj, NotThreadSafe)
     }

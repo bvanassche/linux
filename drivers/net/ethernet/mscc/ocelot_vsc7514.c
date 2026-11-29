@@ -49,7 +49,7 @@ static int ocelot_chip_init(struct ocelot *ocelot, const struct ocelot_ops *ops)
 static irqreturn_t ocelot_xtr_irq_handler(int irq, void *arg)
 {
 	struct ocelot *ocelot = arg;
-	int grp = 0, err;
+	int grp = 0, err = 0;
 
 	ocelot_lock_xtr_grp(ocelot, grp);
 

@@ -682,7 +682,8 @@ void kvm_pmu_handle_event(struct kvm_vcpu *vcpu)
 		 * as doing so can stall the guest if reprogramming repeatedly
 		 * fails.
 		 */
-		r = reprogram_counter(pmc);
+		scoped_guard(srcu, &pmc->vcpu->kvm->srcu)
+			r = reprogram_counter(pmc);
 		if (r == -EBUSY || r == -ENOMEM)
 			set_bit(pmc->idx, pmu->reprogram_pmi);
 	}

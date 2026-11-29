@@ -315,7 +315,7 @@ do {								\
 
 #endif /* CONFIG_PREEMPT_RT */
 
-#if defined(WARN_CONTEXT_ANALYSIS) && !defined(__CHECKER__)
+#ifdef __CONTEXT_ANALYSIS_ENABLED
 /*
  * Because the compiler only knows about the base per-CPU variable, use this
  * helper function to make the compiler think we lock/unlock the @base variable,
@@ -334,6 +334,6 @@ static __always_inline local_trylock_t *__this_cpu_local_lock(local_trylock_t __
 	return this_cpu_ptr(base);
 }
 #endif /* CONFIG_PREEMPT_RT */
-#else  /* WARN_CONTEXT_ANALYSIS */
+#else  /* __CONTEXT_ANALYSIS_ENABLED */
 #define __this_cpu_local_lock(base) this_cpu_ptr(base)
-#endif /* WARN_CONTEXT_ANALYSIS */
+#endif /* __CONTEXT_ANALYSIS_ENABLED */

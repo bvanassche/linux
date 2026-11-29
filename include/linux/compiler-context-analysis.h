@@ -8,6 +8,8 @@
 
 #if defined(WARN_CONTEXT_ANALYSIS) && !defined(__CHECKER__) && !defined(__GENKSYMS__)
 
+# define __CONTEXT_ANALYSIS_ENABLED 1
+
 /*
  * These attributes define new context lock (Clang: capability) types.
  * Internal only.

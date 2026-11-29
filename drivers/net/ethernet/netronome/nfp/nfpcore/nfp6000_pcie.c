@@ -483,7 +483,7 @@ nfp_alloc_bar(struct nfp6000_pcie *nfp,
 	barnum = find_unused_bar_noblock(nfp, tgt, act, tok,
 					 offset, size, width);
 	if (barnum < 0) {
-		if (nonblocking)
+		if (nonblocking || barnum != -EAGAIN)
 			goto err_nobar;
 
 		/* Wait until a BAR becomes available.  The

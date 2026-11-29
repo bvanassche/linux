@@ -976,7 +976,7 @@ static int usblp_rwait_and_lock(struct usblp *usblp, int nonblock)
 
 	add_wait_queue(&usblp->rwait, &waita);
 	for (;;) {
-		if (mutex_lock_interruptible(&usblp->mut)) {
+		if (mutex_lock_interruptible(&usblp->mut) < 0) {
 			rc = -EINTR;
 			break;
 		}

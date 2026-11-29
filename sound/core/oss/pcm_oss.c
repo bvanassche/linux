@@ -819,7 +819,7 @@ static int choose_rate(struct snd_pcm_substream *substream,
 /* parameter locking: returns immediately if tried during streaming */
 static int lock_params(struct snd_pcm_runtime *runtime)
 {
-	if (mutex_lock_interruptible(&runtime->oss.params_lock))
+	if (mutex_lock_interruptible(&runtime->oss.params_lock) < 0)
 		return -ERESTARTSYS;
 	if (atomic_read(&runtime->oss.rw_ref)) {
 		mutex_unlock(&runtime->oss.params_lock);

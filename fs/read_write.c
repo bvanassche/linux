@@ -336,7 +336,7 @@ loff_t default_llseek(struct file *file, loff_t offset, int whence)
 	int ret;
 
 	retval = inode_lock_killable(inode);
-	if (retval)
+	if (retval < 0)
 		return retval;
 
 	ret = must_set_pos(file, &offset, whence, i_size_read(inode));

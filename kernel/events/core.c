@@ -14232,7 +14232,7 @@ SYSCALL_DEFINE5(perf_event_open,
 
 	if (task) {
 		err = down_read_interruptible(&task->signal->exec_update_lock);
-		if (err)
+		if (err < 0)
 			goto err_alloc;
 
 		/*

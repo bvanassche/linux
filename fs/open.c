@@ -61,7 +61,7 @@ int do_truncate(const struct mnt_idmap *idmap, struct dentry *dentry,
 		newattrs.ia_valid |= ret | ATTR_FORCE;
 
 	ret = inode_lock_killable(dentry->d_inode);
-	if (ret)
+	if (ret < 0)
 		return ret;
 
 	/* Note any delegations or leases have already been broken: */
@@ -676,7 +676,7 @@ int chmod_common(const struct path *path, umode_t mode)
 		return error;
 retry_deleg:
 	error = inode_lock_killable(inode);
-	if (error)
+	if (error < 0)
 		goto out_mnt_unlock;
 	error = security_path_chmod(path, mode);
 	if (error)
@@ -811,7 +811,7 @@ retry_deleg:
 	if ((group != (gid_t)-1) && !setattr_vfsgid(&newattrs, gid))
 		return -EINVAL;
 	error = inode_lock_killable(inode);
-	if (error)
+	if (error < 0)
 		return error;
 	if (!S_ISDIR(inode->i_mode))
 		newattrs.ia_valid |= ATTR_KILL_SUID | ATTR_KILL_PRIV |

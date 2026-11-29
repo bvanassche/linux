@@ -1020,11 +1020,11 @@ static inline int mddev_suspend_and_lock(struct mddev *mddev)
 	int ret;
 
 	ret = mddev_suspend(mddev, true);
-	if (ret)
+	if (ret < 0)
 		return ret;
 
 	ret = mddev_lock(mddev);
-	if (ret)
+	if (ret < 0)
 		mddev_resume(mddev);
 
 	return ret;

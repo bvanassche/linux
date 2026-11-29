@@ -1951,7 +1951,7 @@ static struct dentry *lookup_slow_killable(const struct qstr *name,
 	struct inode *inode = dir->d_inode;
 	struct dentry *res;
 
-	if (inode_lock_shared_killable(inode))
+	if (inode_lock_shared_killable(inode) < 0)
 		return ERR_PTR(-EINTR);
 	res = __lookup_slow(name, dir, flags | LOOKUP_SHARED);
 	inode_unlock_shared(inode);

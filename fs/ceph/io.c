@@ -64,7 +64,7 @@ int ceph_start_io_read(struct inode *inode)
 
 	/* Be an optimist! */
 	err = down_read_killable(&inode->i_rwsem);
-	if (err)
+	if (err < 0)
 		return err;
 
 	spin_lock(&ci->i_ceph_lock);
@@ -78,7 +78,7 @@ int ceph_start_io_read(struct inode *inode)
 
 	/* Slow path.... */
 	err = down_write_killable(&inode->i_rwsem);
-	if (err)
+	if (err < 0)
 		return err;
 
 	ceph_block_o_direct(ci, inode);
@@ -110,9 +110,10 @@ ceph_end_io_read(struct inode *inode)
 int ceph_start_io_write(struct inode *inode)
 {
 	int err = down_write_killable(&inode->i_rwsem);
-	if (!err)
-		ceph_block_o_direct(ceph_inode(inode), inode);
-	return err;
+	if (err < 0)
+		return err;
+	ceph_block_o_direct(ceph_inode(inode), inode);
+	return 0;
 }
 
 /**
@@ -176,7 +177,7 @@ int ceph_start_io_direct(struct inode *inode)
 
 	/* Be an optimist! */
 	err = down_read_killable(&inode->i_rwsem);
-	if (err)
+	if (err < 0)
 		return err;
 
 	spin_lock(&ci->i_ceph_lock);
@@ -190,7 +191,7 @@ int ceph_start_io_direct(struct inode *inode)
 
 	/* Slow path.... */
 	err = down_write_killable(&inode->i_rwsem);
-	if (err)
+	if (err < 0)
 		return err;
 
 	ceph_block_buffered(ci, inode);

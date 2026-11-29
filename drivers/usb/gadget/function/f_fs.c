@@ -1050,7 +1050,7 @@ static ssize_t ffs_epfile_io(struct ffs_io_data *io_data)
 
 	/* We will be using request and read_buffer */
 	ret = ffs_mutex_lock(&epfile->mutex, file->f_flags & O_NONBLOCK);
-	if (ret)
+	if (ret < 0)
 		goto error;
 
 	/* Allocate & copy */

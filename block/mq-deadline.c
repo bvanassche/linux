@@ -873,7 +873,8 @@ static int deadline_batching_show(void *data, struct seq_file *m)
 	struct request_queue *q = data;
 	struct deadline_data *dd = q->elevator->elevator_data;
 
-	seq_printf(m, "%u\n", dd->batching);
+	/* Racy debugfs read. */
+	seq_printf(m, "%u\n", data_race(READ_ONCE(dd->batching)));
 	return 0;
 }
 
@@ -882,7 +883,8 @@ static int deadline_starved_show(void *data, struct seq_file *m)
 	struct request_queue *q = data;
 	struct deadline_data *dd = q->elevator->elevator_data;
 
-	seq_printf(m, "%u\n", dd->starved);
+	/* Racy debugfs read. */
+	seq_printf(m, "%u\n", data_race(READ_ONCE(dd->starved)));
 	return 0;
 }
 

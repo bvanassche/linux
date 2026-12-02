@@ -822,7 +822,7 @@ static void iolatency_clear_scaling(struct blkcg_gq *blkg)
 		atomic_set(&lat_info->scale_cookie, DEFAULT_SCALE_COOKIE);
 		lat_info->last_scale_event = 0;
 		lat_info->scale_grp = NULL;
-		lat_info->scale_lat = 0;
+		WRITE_ONCE(lat_info->scale_lat, 0);
 		spin_unlock(&lat_info->lock);
 	}
 }

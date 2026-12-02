@@ -625,6 +625,7 @@ static const struct blk_mq_debugfs_attr blk_mq_debugfs_ctx_attrs[] = {
 static void debugfs_create_files(struct request_queue *q, struct dentry *parent,
 				 void *data,
 				 const struct blk_mq_debugfs_attr *attr)
+	__must_hold(&q->debugfs_mutex)
 {
 	lockdep_assert_held(&q->debugfs_mutex);
 	/*
@@ -643,6 +644,7 @@ static void debugfs_create_files(struct request_queue *q, struct dentry *parent,
 }
 
 void blk_mq_debugfs_register(struct request_queue *q)
+	__must_hold(&q->debugfs_mutex)
 {
 	struct blk_mq_hw_ctx *hctx;
 	unsigned long i;
@@ -657,8 +659,10 @@ void blk_mq_debugfs_register(struct request_queue *q)
 	blk_mq_debugfs_register_rq_qos(q);
 }
 
-static void blk_mq_debugfs_register_ctx(struct blk_mq_hw_ctx *hctx,
+static void blk_mq_debugfs_register_ctx(struct request_queue *q,
+					struct blk_mq_hw_ctx *hctx,
 					struct blk_mq_ctx *ctx)
+	__must_hold(&q->debugfs_mutex)
 {
 	struct dentry *ctx_dir;
 	char name[20];
@@ -666,12 +670,12 @@ static void blk_mq_debugfs_register_ctx(struct blk_mq_hw_ctx *hctx,
 	snprintf(name, sizeof(name), "cpu%u", ctx->cpu);
 	ctx_dir = debugfs_create_dir(name, hctx->debugfs_dir);
 
-	debugfs_create_files(hctx->queue, ctx_dir, ctx,
-			     blk_mq_debugfs_ctx_attrs);
+	debugfs_create_files(q, ctx_dir, ctx, blk_mq_debugfs_ctx_attrs);
 }
 
 void blk_mq_debugfs_register_hctx(struct request_queue *q,
 				  struct blk_mq_hw_ctx *hctx)
+	__must_hold(&q->debugfs_mutex)
 {
 	struct blk_mq_ctx *ctx;
 	char name[20];
@@ -687,7 +691,7 @@ void blk_mq_debugfs_register_hctx(struct request_queue *q,
 			     blk_mq_debugfs_hctx_attrs);
 
 	hctx_for_each_ctx(hctx, ctx, i)
-		blk_mq_debugfs_register_ctx(hctx, ctx);
+		blk_mq_debugfs_register_ctx(q, hctx, ctx);
 }
 
 void blk_mq_debugfs_unregister_hctx(struct blk_mq_hw_ctx *hctx)
@@ -721,6 +725,7 @@ void blk_mq_debugfs_unregister_hctxs(struct request_queue *q)
 }
 
 void blk_mq_debugfs_register_sched(struct request_queue *q)
+	__must_hold(&q->debugfs_mutex)
 {
 	struct elevator_type *e = q->elevator->type;
 
@@ -742,6 +747,7 @@ void blk_mq_debugfs_register_sched(struct request_queue *q)
 }
 
 void blk_mq_debugfs_unregister_sched(struct request_queue *q)
+	__must_hold(&q->debugfs_mutex)
 {
 	lockdep_assert_held(&q->debugfs_mutex);
 
@@ -782,6 +788,7 @@ static void blk_mq_debugfs_register_rqos(struct rq_qos *rqos)
 }
 
 void blk_mq_debugfs_register_rq_qos(struct request_queue *q)
+	__must_hold(&q->debugfs_mutex)
 {
 	lockdep_assert_held(&q->debugfs_mutex);
 
@@ -797,6 +804,7 @@ void blk_mq_debugfs_register_rq_qos(struct request_queue *q)
 
 void blk_mq_debugfs_register_sched_hctx(struct request_queue *q,
 					struct blk_mq_hw_ctx *hctx)
+	__must_hold(&q->debugfs_mutex)
 {
 	struct elevator_type *e = q->elevator->type;
 
@@ -821,6 +829,7 @@ void blk_mq_debugfs_register_sched_hctx(struct request_queue *q,
 
 void blk_mq_debugfs_unregister_sched_hctx(struct request_queue *q,
 					  struct blk_mq_hw_ctx *hctx)
+	__must_hold(&q->debugfs_mutex)
 {
 	lockdep_assert_held(&q->debugfs_mutex);
 

@@ -809,9 +809,10 @@ static void *deadline_##name##_fifo_start(struct seq_file *m,		\
 {									\
 	struct request_queue *q = m->private;				\
 	struct deadline_data *dd = q->elevator->elevator_data;		\
-	struct dd_per_prio *per_prio = &dd->per_prio[prio];		\
+	struct dd_per_prio *per_prio;					\
 									\
 	spin_lock(&dd->lock);						\
+	per_prio = &dd->per_prio[prio];					\
 	return seq_list_start(&per_prio->fifo_list[data_dir], *pos);	\
 }									\
 									\
@@ -846,10 +847,11 @@ static int deadline_##name##_next_rq_show(void *data,			\
 {									\
 	struct request_queue *q = data;					\
 	struct deadline_data *dd = q->elevator->elevator_data;		\
-	struct dd_per_prio *per_prio = &dd->per_prio[prio];		\
+	struct dd_per_prio *per_prio;					\
 	struct request *rq;						\
 									\
 	spin_lock(&dd->lock);						\
+	per_prio = &dd->per_prio[prio];					\
 	rq = deadline_from_pos(per_prio, data_dir,			\
 			       per_prio->latest_pos[data_dir]);		\
 	if (rq)								\

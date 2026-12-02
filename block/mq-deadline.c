@@ -500,21 +500,27 @@ static void dd_exit_sched(struct elevator_queue *e)
 	enum dd_prio prio;
 
 	for (prio = 0; prio <= DD_PRIO_MAX; prio++) {
-		struct dd_per_prio *per_prio = &dd->per_prio[prio];
-		const struct io_stats_per_prio *stats = &per_prio->stats;
-		uint32_t queued;
-
-		WARN_ON_ONCE(!list_empty(&per_prio->fifo_list[DD_READ]));
-		WARN_ON_ONCE(!list_empty(&per_prio->fifo_list[DD_WRITE]));
+		struct dd_per_prio *per_prio;
+		bool read_empty, write_empty;
+		u32 inserted, merged, dispatched, queued;
+		int completed;
 
 		spin_lock(&dd->lock);
+		per_prio = &dd->per_prio[prio];
+		read_empty = list_empty(&per_prio->fifo_list[DD_READ]);
+		write_empty = list_empty(&per_prio->fifo_list[DD_WRITE]);
 		queued = dd_queued(dd, prio);
+		inserted = per_prio->stats.inserted;
+		merged = per_prio->stats.merged;
+		dispatched = per_prio->stats.dispatched;
+		completed = atomic_read(&per_prio->stats.completed);
 		spin_unlock(&dd->lock);
 
+		WARN_ON_ONCE(!read_empty);
+		WARN_ON_ONCE(!write_empty);
 		WARN_ONCE(queued != 0,
 			  "statistics for priority %d: i %u m %u d %u c %u\n",
-			  prio, stats->inserted, stats->merged,
-			  stats->dispatched, atomic_read(&stats->completed));
+			  prio, inserted, merged, dispatched, completed);
 	}
 
 	kfree(dd);

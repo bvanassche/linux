@@ -884,12 +884,12 @@ static ssize_t disk_badblocks_store(struct device *dev,
 static bool blk_probe_dev(dev_t devt)
 {
 	unsigned int major = MAJOR(devt);
-	struct blk_major_name **n;
+	struct blk_major_name *p;
 
 	mutex_lock(&major_names_lock);
-	for (n = &major_names[major_to_index(major)]; *n; n = &(*n)->next) {
-		if ((*n)->major == major && (*n)->probe) {
-			(*n)->probe(devt);
+	for (p = major_names[major_to_index(major)]; p; p = p->next) {
+		if (p->major == major && p->probe) {
+			p->probe(devt);
 			mutex_unlock(&major_names_lock);
 			return true;
 		}

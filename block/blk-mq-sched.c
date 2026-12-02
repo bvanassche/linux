@@ -411,7 +411,7 @@ void blk_mq_sched_unreg_debugfs(struct request_queue *q)
 
 	blk_debugfs_lock_nomemsave(q);
 	queue_for_each_hw_ctx(q, hctx, i)
-		blk_mq_debugfs_unregister_sched_hctx(hctx);
+		blk_mq_debugfs_unregister_sched_hctx(q, hctx);
 	blk_mq_debugfs_unregister_sched(q);
 	blk_debugfs_unlock_nomemrestore(q);
 }

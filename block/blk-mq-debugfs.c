@@ -819,11 +819,12 @@ void blk_mq_debugfs_register_sched_hctx(struct request_queue *q,
 			     e->hctx_debugfs_attrs);
 }
 
-void blk_mq_debugfs_unregister_sched_hctx(struct blk_mq_hw_ctx *hctx)
+void blk_mq_debugfs_unregister_sched_hctx(struct request_queue *q,
+					  struct blk_mq_hw_ctx *hctx)
 {
-	lockdep_assert_held(&hctx->queue->debugfs_mutex);
+	lockdep_assert_held(&q->debugfs_mutex);
 
-	if (!hctx->queue->debugfs_dir)
+	if (!q->debugfs_dir)
 		return;
 	debugfs_remove_recursive(hctx->sched_debugfs_dir);
 	hctx->sched_debugfs_dir = NULL;

@@ -843,10 +843,12 @@ static int deadline_##name##_next_rq_show(void *data,			\
 	struct dd_per_prio *per_prio = &dd->per_prio[prio];		\
 	struct request *rq;						\
 									\
+	spin_lock(&dd->lock);						\
 	rq = deadline_from_pos(per_prio, data_dir,			\
 			       per_prio->latest_pos[data_dir]);		\
 	if (rq)								\
 		__blk_mq_debugfs_rq_show(m, rq);			\
+	spin_unlock(&dd->lock);						\
 	return 0;							\
 }
 

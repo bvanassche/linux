@@ -33,7 +33,7 @@ static char *disk_uevents[] = {
 
 /* list of all disk_events */
 static DEFINE_MUTEX(disk_events_mutex);
-static LIST_HEAD(disk_events);
+static LIST_HEAD_GUARDED(disk_events, disk_events_mutex);
 
 /* disable in-kernel polling by default */
 static unsigned long disk_events_dfl_poll_msecs;

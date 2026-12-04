@@ -48,7 +48,7 @@ static __always_inline int __rt_mutex_lock_common(struct rt_mutex *lock,
 	might_sleep();
 	mutex_acquire_nest(&lock->dep_map, subclass, 0, nest_lock, _RET_IP_);
 	ret = __rt_mutex_lock(&lock->rtmutex, state);
-	if (ret) {
+	if (ret < 0) {
 		mutex_release(&lock->dep_map, _RET_IP_);
 		return ret;
 	}

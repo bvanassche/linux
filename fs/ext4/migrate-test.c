@@ -422,6 +422,7 @@ static bool migrate_was_freed(struct migrate_test_ctx *ctx, ext4_fsblk_t blk)
 static int migrate_datasem_restart_stub(handle_t *handle, struct inode *inode,
 					int check_cred, int restart_cred,
 					int revoke_cred)
+	__must_hold(&EXT4_I(inode)->i_data_sem)
 {
 	struct migrate_test_ctx *ctx = active_migrate_test->priv;
 

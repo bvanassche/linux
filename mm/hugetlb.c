@@ -5230,6 +5230,22 @@ static void move_huge_pte(struct vm_area_struct *vma, unsigned long old_addr,
 	double_pt_unlock(dst_ptl, src_ptl);
 }
 
+/* Write-lock @anon_vma if it is not NULL. */
+static void hugetlb_anon_vma_lock_write(struct anon_vma *anon_vma)
+	__context_unsafe(/* conditional locking */)
+{
+	if (anon_vma)
+		anon_vma_lock_write(anon_vma);
+}
+
+/* Write-unlock @anon_vma if it is not NULL. */
+static void hugetlb_anon_vma_unlock_write(struct anon_vma *anon_vma)
+	__context_unsafe(/* conditional locking */)
+{
+	if (anon_vma)
+		anon_vma_unlock_write(anon_vma);
+}
+
 unsigned long move_hugetlb_page_tables(struct vm_area_struct *vma,
 		struct vm_area_struct *new_vma, unsigned long old_addr,
 		unsigned long new_addr, unsigned long len)
@@ -5260,8 +5276,7 @@ unsigned long move_hugetlb_page_tables(struct vm_area_struct *vma,
 	/* Prevent race with file truncation */
 	hugetlb_vma_lock_write(vma);
 	i_mmap_lock_write(mapping);
-	if (anon_vma)
-		anon_vma_lock_write(anon_vma);
+	hugetlb_anon_vma_lock_write(anon_vma);
 	for (; old_addr < old_end; old_addr += sz, new_addr += sz) {
 		const unsigned long offset_to_last_entry =
 			(old_addr | last_addr_mask) - old_addr;
@@ -5309,11 +5324,9 @@ unsigned long move_hugetlb_page_tables(struct vm_area_struct *vma,
 			 * flush the TLB and temporarily drop the lock.
 			 */
 			tlb_flush_mmu_tlbonly(&tlb);
-			if (anon_vma)
-				anon_vma_unlock_write(anon_vma);
+			hugetlb_anon_vma_unlock_write(anon_vma);
 			dst_pte = huge_pte_alloc(mm, new_vma, new_addr, sz);
-			if (anon_vma)
-				anon_vma_lock_write(anon_vma);
+			hugetlb_anon_vma_lock_write(anon_vma);
 		}
 		if (!dst_pte)
 			break;
@@ -5324,8 +5337,7 @@ unsigned long move_hugetlb_page_tables(struct vm_area_struct *vma,
 
 	/* Flush pending moves before allowing migration to walk the entries. */
 	tlb_flush_mmu_tlbonly(&tlb);
-	if (anon_vma)
-		anon_vma_unlock_write(anon_vma);
+	hugetlb_anon_vma_unlock_write(anon_vma);
 	huge_pmd_unshare_flush(&tlb, vma);
 
 	mmu_notifier_invalidate_range_end(&range);

@@ -889,11 +889,13 @@ static int watchdog_open(struct inode *inode, struct file *file)
 			mutex_unlock(&old_wd_data_lock);
 			return -ENODEV;
 		}
+		context_unsafe_alias(wd_data);
 		mutex_lock(&wd_data->lock);
 		mutex_unlock(&old_wd_data_lock);
 	} else {
 		wd_data = container_of(inode->i_cdev, struct watchdog_core_data,
 				       cdev);
+		context_unsafe_alias(wd_data);
 		mutex_lock(&wd_data->lock);
 	}
 

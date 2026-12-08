@@ -955,6 +955,7 @@ static void ip_vs_proc_conn(struct netns_ipvs *ipvs, struct ip_vs_conn_param *pa
 		if (!(flags & IP_VS_CONN_F_TEMPLATE))
 			kfree(param->pe_data);
 		cp_new = cp;
+		context_unsafe_alias(cp);
 		spin_lock_bh(&cp->lock);
 	}
 

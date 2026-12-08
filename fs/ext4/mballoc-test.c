@@ -2302,6 +2302,7 @@ static void test_mb_lg_list_trim(struct kunit *test)
 			mutex_unlock(&ac.ac_lg->lg_mutex);
 			ext4_mb_unload_buddy_test(&e4b);
 			KUNIT_ASSERT_EQ(test, ret, 0);
+			return;
 		}
 
 		ext4_lock_group(sb, TEST_GOAL_GROUP);
@@ -2315,6 +2316,7 @@ static void test_mb_lg_list_trim(struct kunit *test)
 		ext4_mb_new_preallocation_test(&ac);
 		/* Release context updates pa_free to 15 and runs ext4_mb_add_n_trim */
 		ext4_mb_release_context_test(&ac);
+		__release(&ac.ac_lg->lg_mutex);
 	}
 
 	ext4_mb_unload_buddy_test(&e4b);

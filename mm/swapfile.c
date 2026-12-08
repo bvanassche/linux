@@ -456,6 +456,7 @@ static void swap_cluster_free_table(struct swap_cluster_info *ci)
 static int swap_cluster_alloc_table(struct swap_info_struct *si,
 				    struct swap_cluster_info *ci,
 				    gfp_t gfp, bool locked)
+	__context_unsafe(/* conditional locking */)
 {
 	struct swap_table *table = NULL;
 #ifdef CONFIG_MEMCG
@@ -873,6 +874,7 @@ static int swap_cluster_setup_bad_slot(struct swap_info_struct *si,
 	/* Need to allocate swap table first for initial bad slot marking. */
 	if (!ci->count) {
 		ret = swap_cluster_alloc_table(NULL, ci, GFP_KERNEL, false);
+		__acquire(&ci->lock);
 		if (ret)
 			goto out;
 	} else {

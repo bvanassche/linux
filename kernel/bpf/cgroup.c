@@ -225,24 +225,34 @@ static DEFINE_MUTEX(cgroup_bpf_mutex);
 #define cgroup_bpf_held()	lockdep_is_held(&cgroup_bpf_mutex)
 
 void cgroup_bpf_lock(void)
+	__acquires(cgroup_bpf_mutex_lock)
 {
 	mutex_lock(&cgroup_bpf_mutex);
+	__release(&cgroup_bpf_mutex);
+	__acquire(cgroup_bpf_mutex_lock);
 }
 
 void cgroup_bpf_unlock(void)
+	__releases(cgroup_bpf_mutex_lock)
 {
+	__acquire(&cgroup_bpf_mutex);
 	mutex_unlock(&cgroup_bpf_mutex);
+	__release(cgroup_bpf_mutex_lock);
 }
 
 static void cgroup_bpf_lock_hierarchy(void)
+	__acquires(&cgroup_mutex)
+	__acquires(cgroup_bpf_mutex_lock)
 {
 	cgroup_lock();
-	mutex_lock(&cgroup_bpf_mutex);
+	cgroup_bpf_lock();
 }
 
 static void cgroup_bpf_unlock_hierarchy(void)
+	__releases(cgroup_bpf_mutex_lock)
+	__releases(&cgroup_mutex)
 {
-	mutex_unlock(&cgroup_bpf_mutex);
+	cgroup_bpf_unlock();
 	cgroup_unlock();
 }
 

@@ -1684,6 +1684,7 @@ void amdgpu_driver_release_kms(struct drm_device *dev)
  * Returns frame count on success, -EINVAL on failure.
  */
 u32 amdgpu_get_vblank_counter_kms(struct drm_crtc *crtc)
+	__context_unsafe(/* conditional locking */)
 {
 	struct drm_device *dev = crtc->dev;
 	unsigned int pipe = crtc->index;

@@ -44,6 +44,7 @@ static bool vsock_rx_done(struct sock *sk)
 
 static int vsock_msg_wait_data(struct sock *sk, struct sk_psock *psock,
 			       long timeo)
+	__must_hold(sk)
 {
 	struct vsock_sock *vsk = vsock_sk(sk);
 	int ret = 0;

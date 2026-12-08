@@ -461,6 +461,7 @@ void mlx5_devcom_comp_unlock(struct mlx5_devcom_comp_dev *devcom)
 }
 
 void mlx5_devcom_comp_read_lock(struct mlx5_devcom_comp_dev *devcom)
+	__context_unsafe(/* conditional locking */)
 {
 	if (!devcom)
 		return;
@@ -468,6 +469,7 @@ void mlx5_devcom_comp_read_lock(struct mlx5_devcom_comp_dev *devcom)
 }
 
 void mlx5_devcom_comp_read_unlock(struct mlx5_devcom_comp_dev *devcom)
+	__context_unsafe(/* conditional locking */)
 {
 	if (!devcom)
 		return;

@@ -150,6 +150,7 @@ KUNIT_DEFINE_ACTION_WRAPPER(sysfs_test_cleanup_action, sysfs_test_cleanup,
 			    struct sysfs_test_ctx *);
 
 static int sysfs_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct sysfs_test_ctx *ctx;
 	struct fs_context *fc;

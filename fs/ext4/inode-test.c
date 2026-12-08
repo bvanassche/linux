@@ -935,6 +935,7 @@ static void inode_test_cleanup(void *data)
 }
 
 static struct inode_test_ctx *inode_test_setup(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct inode_test_ctx *ctx;
 	struct fs_context *fc;

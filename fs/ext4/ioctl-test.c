@@ -282,6 +282,7 @@ KUNIT_DEFINE_ACTION_WRAPPER(ioctl_test_cleanup_action, ioctl_test_cleanup,
 			    struct ioctl_test_ctx *);
 
 static int ioctl_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct ioctl_test_ctx *ctx;
 	struct fs_context *fc;

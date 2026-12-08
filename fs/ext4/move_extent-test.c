@@ -468,6 +468,7 @@ static struct mext_test_ctx *mext_setup_ctx(struct kunit *test)
 	sb = sget_fc(fc, NULL, mext_set_super);
 	put_fs_context(fc);
 	KUNIT_ASSERT_FALSE(test, IS_ERR(sb));
+	__acquire(&sb->s_umount);
 	up_write(&sb->s_umount);
 	ctx->sb = sb;
 

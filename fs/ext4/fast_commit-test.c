@@ -880,6 +880,7 @@ static int fast_commit_test_init(struct kunit *test)
 	sb = sget_fc(fc, NULL, fc_set_anon);
 	put_fs_context(fc);
 	KUNIT_ASSERT_FALSE(test, IS_ERR(sb));
+	__acquire(&sb->s_umount);
 
 	ctx->sb = sb;
 	ctx->sbi = sbi;

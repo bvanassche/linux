@@ -300,6 +300,7 @@ static int es_kunit_init(struct kunit *test)
 	put_fs_context(fc);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
+	__acquire(&sb->s_umount);
 
 	sbi->s_sb = sb;
 	sb->s_fs_info = sbi;

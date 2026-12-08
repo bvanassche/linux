@@ -456,6 +456,7 @@ KUNIT_DEFINE_ACTION_WRAPPER(bv_test_cleanup_action, bv_test_cleanup,
 			    struct bv_test_ctx *);
 
 static int bv_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct bv_test_ctx *ctx;
 	struct fs_context *fc;

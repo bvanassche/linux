@@ -495,6 +495,7 @@ KUNIT_DEFINE_ACTION_WRAPPER(balloc_test_cleanup_action, balloc_test_cleanup,
 			    struct balloc_test_ctx *);
 
 static int balloc_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct balloc_test_ctx *ctx;
 	struct fs_context *fc;

@@ -813,6 +813,7 @@ KUNIT_DEFINE_ACTION_WRAPPER(orphan_test_cleanup_action, orphan_test_cleanup,
 			    struct orphan_test_ctx *);
 
 static int orphan_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct orphan_test_ctx *ctx;
 	struct fs_context *fc;

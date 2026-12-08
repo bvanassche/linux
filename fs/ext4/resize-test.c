@@ -665,6 +665,7 @@ static int resize_test_init(struct kunit *test)
 	sbi = &ctx->sbi;
 	INIT_WORK(&sbi->s_sb_upd_work, resize_test_sb_upd_work);
 	timer_setup(&sbi->s_err_report, resize_test_err_timer, 0);
+	__acquire(&sb->s_umount);
 	up_write(&sb->s_umount);
 
 	ret = kunit_add_action_or_reset(test, resize_test_cleanup_action, ctx);

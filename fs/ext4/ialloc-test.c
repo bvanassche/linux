@@ -718,6 +718,7 @@ static void ialloc_test_cleanup(void *data)
 }
 
 static int ialloc_test_init(struct kunit *test)
+	__context_unsafe(/* sget_fc() acquires sb->s_umount */)
 {
 	struct ialloc_test_ctx *ctx;
 	struct fs_context *fc;

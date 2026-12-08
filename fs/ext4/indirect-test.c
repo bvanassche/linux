@@ -489,6 +489,7 @@ static int ind_test_init(struct kunit *test)
 	sbi = &ctx->sbi;
 	INIT_WORK(&sbi->s_sb_upd_work, ind_test_sb_upd_work);
 	timer_setup(&sbi->s_err_report, ind_test_err_timer, 0);
+	__acquire(&sb->s_umount);
 	up_write(&sb->s_umount);
 
 	ret = kunit_add_action_or_reset(test, ind_test_cleanup_action, ctx);

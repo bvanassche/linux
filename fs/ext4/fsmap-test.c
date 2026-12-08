@@ -245,6 +245,7 @@ static struct fsmap_test_ctx *fsmap_create_ctx(struct kunit *test,
 	sb = sget_fc(fc, NULL, fsmap_test_set_super);
 	put_fs_context(fc);
 	KUNIT_ASSERT_FALSE(test, IS_ERR(sb));
+	__acquire(&sb->s_umount);
 	up_write(&sb->s_umount);
 
 	ctx->sb = sb;

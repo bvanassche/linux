@@ -317,6 +317,60 @@ static void kvm_xen_stop_timer(struct kvm_vcpu *vcpu)
 	atomic_set(&vcpu->arch.xen.timer_pending, 0);
 }
 
+/*
+ * Write the runstate information into the guest memory that is mapped by
+ * @gpc1 and, if @user_len2 != 0, by @gpc2. The caller must hold the GPC
+ * locks.
+ */
+static void kvm_xen_write_runstate(struct kvm_vcpu_xen *vx,
+				   struct gfn_to_pfn_cache *gpc1,
+				   struct gfn_to_pfn_cache *gpc2,
+				   size_t user_len1, size_t user_len2,
+				   int *rs_state, uint64_t *rs_times,
+				   uint8_t *update_bit)
+{
+	uint64_t entry_time;
+
+	/*
+	 * First, set the XEN_RUNSTATE_UPDATE bit in the top bit of the
+	 * state_entry_time field, directly in the guest. We need to set
+	 * that (and write-barrier) before writing to the rest of the
+	 * structure, and clear it last. Just as Xen does, we address the
+	 * single *byte* in which it resides because it might be in a
+	 * different cache line to the rest of the 64-bit word, due to
+	 * the (lack of) alignment constraints.
+	 */
+	entry_time = vx->runstate_entry_time;
+	if (update_bit) {
+		entry_time |= XEN_RUNSTATE_UPDATE;
+		*update_bit = (vx->runstate_entry_time | XEN_RUNSTATE_UPDATE) >> 56;
+		smp_wmb();
+	}
+
+	/*
+	 * Now assemble the actual structure, either on the kernel stack
+	 * or directly in the guest according to how the caller has set up
+	 * the rs_state and rs_times pointers.
+	 */
+	*rs_state = vx->current_runstate;
+	rs_times[0] = entry_time;
+	memcpy(rs_times + 1, vx->runstate_times, sizeof(vx->runstate_times));
+
+	/* For the split case, we have to then copy it to the guest. */
+	if (user_len2) {
+		memcpy(gpc1->khva, rs_state, user_len1);
+		memcpy(gpc2->khva, ((void *)rs_state) + user_len1, user_len2);
+	}
+	smp_wmb();
+
+	/* Finally, clear the XEN_RUNSTATE_UPDATE bit. */
+	if (update_bit) {
+		entry_time &= ~XEN_RUNSTATE_UPDATE;
+		*update_bit = entry_time >> 56;
+		smp_wmb();
+	}
+}
+
 static void kvm_xen_update_runstate_guest(struct kvm_vcpu *v, bool atomic)
 {
 	struct kvm_vcpu_xen *vx = &v->arch.xen;
@@ -327,7 +381,6 @@ static void kvm_xen_update_runstate_guest(struct kvm_vcpu *v, bool atomic)
 	unsigned long flags;
 	size_t times_ofs;
 	uint8_t *update_bit = NULL;
-	uint64_t entry_time;
 	uint64_t *rs_times;
 	int *rs_state;
 
@@ -455,6 +508,8 @@ static void kvm_xen_update_runstate_guest(struct kvm_vcpu *v, bool atomic)
 		rs_times = gpc1->khva + times_ofs;
 		if (v->kvm->arch.xen.runstate_update_flag)
 			update_bit = ((void *)(&rs_times[1])) - 1;
+		kvm_xen_write_runstate(vx, gpc1, gpc2, user_len1, user_len2,
+				       rs_state, rs_times, update_bit);
 	} else {
 		/*
 		 * The guest's runstate_info is split across two pages and we
@@ -533,48 +588,8 @@ static void kvm_xen_update_runstate_guest(struct kvm_vcpu *v, bool atomic)
 		 */
 		memset(&rs, 0, offsetof(struct vcpu_runstate_info, state_entry_time));
 #endif
-	}
-
-	/*
-	 * First, set the XEN_RUNSTATE_UPDATE bit in the top bit of the
-	 * state_entry_time field, directly in the guest. We need to set
-	 * that (and write-barrier) before writing to the rest of the
-	 * structure, and clear it last. Just as Xen does, we address the
-	 * single *byte* in which it resides because it might be in a
-	 * different cache line to the rest of the 64-bit word, due to
-	 * the (lack of) alignment constraints.
-	 */
-	entry_time = vx->runstate_entry_time;
-	if (update_bit) {
-		entry_time |= XEN_RUNSTATE_UPDATE;
-		*update_bit = (vx->runstate_entry_time | XEN_RUNSTATE_UPDATE) >> 56;
-		smp_wmb();
-	}
-
-	/*
-	 * Now assemble the actual structure, either on our kernel stack
-	 * or directly in the guest according to how the rs_state and
-	 * rs_times pointers were set up above.
-	 */
-	*rs_state = vx->current_runstate;
-	rs_times[0] = entry_time;
-	memcpy(rs_times + 1, vx->runstate_times, sizeof(vx->runstate_times));
-
-	/* For the split case, we have to then copy it to the guest. */
-	if (user_len2) {
-		memcpy(gpc1->khva, rs_state, user_len1);
-		memcpy(gpc2->khva, ((void *)rs_state) + user_len1, user_len2);
-	}
-	smp_wmb();
-
-	/* Finally, clear the XEN_RUNSTATE_UPDATE bit. */
-	if (update_bit) {
-		entry_time &= ~XEN_RUNSTATE_UPDATE;
-		*update_bit = entry_time >> 56;
-		smp_wmb();
-	}
-
-	if (user_len2) {
+		kvm_xen_write_runstate(vx, gpc1, gpc2, user_len1, user_len2,
+				       rs_state, rs_times, update_bit);
 		kvm_gpc_mark_dirty_in_slot(gpc2);
 		read_unlock(&gpc2->lock);
 	}

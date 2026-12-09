@@ -2553,13 +2553,18 @@ static int kvm_s390_pv_dmp(struct kvm *kvm, struct kvm_pv_cmd *cmd,
 
 static int kvm_s390_handle_pv(struct kvm *kvm, struct kvm_pv_cmd *cmd)
 {
-	const bool need_lock = (cmd->cmd != KVM_PV_ASYNC_CLEANUP_PERFORM);
 	void __user *argp = (void __user *)cmd->data;
 	int r = 0;
 	u16 dummy;
 
-	if (need_lock)
-		mutex_lock(&kvm->lock);
+	if (cmd->cmd == KVM_PV_ASYNC_CLEANUP_PERFORM) {
+		if (!async_destroy)
+			return -EINVAL;
+		/* kvm->lock must not be held; this is asserted inside the function. */
+		return kvm_s390_pv_deinit_aside_vm(kvm, &cmd->rc, &cmd->rrc);
+	}
+
+	mutex_lock(&kvm->lock);
 
 	switch (cmd->cmd) {
 	case KVM_PV_ENABLE: {
@@ -2610,13 +2615,6 @@ static int kvm_s390_handle_pv(struct kvm *kvm, struct kvm_pv_cmd *cmd)
 
 		/* no need to block service interrupts any more */
 		clear_bit(IRQ_PEND_EXT_SERVICE, &kvm->arch.float_int.masked_irqs);
-		break;
-	case KVM_PV_ASYNC_CLEANUP_PERFORM:
-		r = -EINVAL;
-		if (!async_destroy)
-			break;
-		/* kvm->lock must not be held; this is asserted inside the function. */
-		r = kvm_s390_pv_deinit_aside_vm(kvm, &cmd->rc, &cmd->rrc);
 		break;
 	case KVM_PV_DISABLE: {
 		r = -EINVAL;
@@ -2781,8 +2779,7 @@ static int kvm_s390_handle_pv(struct kvm *kvm, struct kvm_pv_cmd *cmd)
 	default:
 		r = -ENOTTY;
 	}
-	if (need_lock)
-		mutex_unlock(&kvm->lock);
+	mutex_unlock(&kvm->lock);
 
 	return r;
 }
